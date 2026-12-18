@@ -1,0 +1,116 @@
+import { useMemo, useState } from 'react'
+import { Search, LogOut, Home, User, Lock, Menu, X, Wallet } from 'lucide-react'
+import Logo from './Logo'
+import Avatar from './Avatar'
+import Lobby from './Lobby'
+import Profile from './Profile'
+import Soon from './Soon'
+import { GAMES, GROUPS, findGame } from '../games/registry'
+import { useStore } from '../store'
+import { fmt } from '../lib/format'
+
+const MODES = [
+  { id: 'casino', name: 'Казино', target: 'lobby' },
+  { id: 'racing', name: 'Гонки', target: 'drag' },
+  { id: 'trading', name: 'Larp Axiom', target: 'axiom' },
+]
+
+function Sidebar({ route, go, onExit, close }) {
+  const [q, setQ] = useState('')
+  const list = useMemo(() => GAMES.filter((g) => g.name.toLowerCase().includes(q.toLowerCase())), [q])
+  const nav = (r) => { go(r); close?.() }
+  const Item = ({ id, icon: I, name, soon }) => (
+    <button onClick={() => nav(id)}
+      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold transition ${route === id ? 'bg-volt text-ink-950' : 'text-zinc-300 hover:bg-ink-800 hover:text-white'}`}>
+      <I size={17} className={route === id ? '' : 'text-volt'} />
+      <span className="truncate">{name}</span>
+      {soon && <Lock size={12} className="ml-auto opacity-50" />}
+    </button>
+  )
+  return (
+    <aside className="h-full w-[248px] bg-ink-900 border-r border-ink-line flex flex-col">
+      <div className="h-16 px-4 flex items-center justify-between border-b border-ink-line">
+        <button onClick={() => nav('lobby')}><Logo /></button>
+        {close && <button onClick={close} className="lg:hidden text-ink-mute"><X size={20} /></button>}
+      </div>
+      <div className="p-3">
+        <div className="relative">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-mute" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск игры" className="field pl-9 py-2 text-sm bg-ink-950" />
+        </div>
+      </div>
+      <nav className="flex-1 overflow-y-auto px-3 pb-3 space-y-4">
+        {!q && (
+          <div className="space-y-1">
+            <Item id="lobby" icon={Home} name="Лобби" />
+            <Item id="profile" icon={User} name="Профиль" />
+          </div>
+        )}
+        {GROUPS.map((g) => {
+          const items = list.filter((x) => x.group === g.id)
+          if (!items.length) return null
+          return (
+            <div key={g.id}>
+              <div className="px-3 mb-1.5 text-[11px] font-bold text-ink-mute">{g.name}</div>
+              <div className="space-y-1">{items.map((x) => <Item key={x.id} {...x} />)}</div>
+            </div>
+          )
+        })}
+      </nav>
+      <div className="p-3 border-t border-ink-line">
+        <button onClick={onExit} className="w-full btn-ghost py-2.5 text-sm"><LogOut size={15} /> На экран Start LARP</button>
+      </div>
+    </aside>
+  )
+}
+
+export default function Shell({ route, go, onExit }) {
+  const store = useStore()
+  const [drawer, setDrawer] = useState(false)
+  const game = findGame(route)
+  const currency = game?.currency === 'sol' ? 'SOL' : 'USD'
+  const mode = game?.group === 'racing' ? 'racing' : game?.group === 'trading' ? 'trading' : 'casino'
+
+  let page
+  if (route === 'profile') page = <Profile />
+  else if (game && !game.soon) { const C = game.component; page = <C key={game.id} /> }
+  else if (game?.soon) page = <Soon game={game} go={go} />
+  else page = <Lobby go={go} />
+
+  return (
+    <div className="casino-enter h-full flex bg-ink-950">
+      <div className="hidden lg:block shrink-0"><Sidebar route={route} go={go} onExit={onExit} /></div>
+      {drawer && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <Sidebar route={route} go={go} onExit={onExit} close={() => setDrawer(false)} />
+          <div className="flex-1 bg-black/60" onClick={() => setDrawer(false)} />
+        </div>
+      )}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="h-16 shrink-0 border-b border-ink-line bg-ink-950/80 backdrop-blur flex items-center gap-3 px-3 sm:px-5">
+          <button className="lg:hidden text-zinc-300" onClick={() => setDrawer(true)}><Menu size={22} /></button>
+          <div className="hidden md:flex bg-ink-900 border border-ink-line rounded-xl p-1 gap-1">
+            {MODES.map((m) => (
+              <button key={m.id} onClick={() => go(m.target)}
+                className={`px-4 py-1.5 rounded-lg text-sm font-bold transition ${mode === m.id ? 'bg-white text-ink-950' : 'text-ink-mute hover:text-white'}`}>
+                {m.name}
+              </button>
+            ))}
+          </div>
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <div key={currency} className="pop flex items-center gap-2 bg-ink-900 border border-ink-line rounded-xl pl-3 pr-1 py-1">
+              <Wallet size={15} className="text-volt" />
+              <span className="font-extrabold tabular-nums text-sm sm:text-base">{fmt(currency === 'SOL' ? store.sol : store.usd, currency)}</span>
+              <button onClick={() => go('profile')} className="btn-volt h-8 px-3 text-sm rounded-lg">+</button>
+            </div>
+            <button onClick={() => go('profile')} className="flex items-center gap-2 rounded-xl hover:bg-ink-900 p-1 pr-2 transition">
+              <Avatar src={store.avatar} size={34} />
+              <span className="hidden sm:block text-sm font-bold max-w-[120px] truncate">{store.nick}</span>
+            </button>
+          </div>
+        </header>
+        <main className={`flex-1 overflow-y-auto p-3 sm:p-5 transition-colors duration-700 ${game?.id === 'bitcoin' ? 'bg-[#07090d]' : game?.id === 'axiom' ? 'bg-black' : ''}`}>{page}</main>
+      </div>
+    </div>
+  )
+}
