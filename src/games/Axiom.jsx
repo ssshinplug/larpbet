@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Share2, X, Copy, Users, Droplets, BarChart3, Clock } from 'lucide-react'
 import { useStore, useToast } from '../store'
 import Avatar from '../components/Avatar'
-import { rand } from '../lib/format'
+import { rand, SOL_USD } from '../lib/format'
 
 // Fictional memecoin. Market cap wanders ~$0.8M–2M, with occasional pumps and rare moonshots to ~$20M.
 const SUPPLY = 1_000_000_000
-const SOL_USD = 190 // fixed demo rate
 const TICK = 250, PER_CANDLE = 8, VISIBLE = 80
 const KEY = 'larpbet.gta6'
 const UP = '#22C55E', DN = '#EF4444'

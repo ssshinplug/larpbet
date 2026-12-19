@@ -1,11 +1,11 @@
 import { ArrowRight, Lock, Sparkles, Zap, Trophy } from 'lucide-react'
 import { GAMES } from '../games/registry'
-import { CrashArt, MinesArt, PlinkoArt, DiceArt, RouletteArt, BattleArt, UpgradeArt, DragArt, F1Art, AxiomArt, GtaArt } from './Art'
+import { CrashArt, MinesArt, PlinkoArt, DiceArt, RouletteArt, BattleArt, UpgradeArt, DragArt, F1Art, AxiomArt, GtaArt, LimboArt, TowerArt, WheelArt, PitStopArt, PenaltyArt } from './Art'
 import { SlotArt } from '../games/MineSlot'
 import { useStore } from '../store'
 import { fmt } from '../lib/format'
 
-const ART = { crash: CrashArt, mines: MinesArt, plinko: PlinkoArt, dice: DiceArt, roulette: RouletteArt, mineslot: SlotArt, 'case-battle': BattleArt, upgrader: UpgradeArt, drag: DragArt, f1: F1Art, axiom: GtaArt, bitcoin: AxiomArt }
+const ART = { crash: CrashArt, mines: MinesArt, plinko: PlinkoArt, dice: DiceArt, roulette: RouletteArt, mineslot: SlotArt, 'case-battle': BattleArt, upgrader: UpgradeArt, drag: DragArt, f1: F1Art, axiom: GtaArt, bitcoin: AxiomArt, limbo: LimboArt, tower: TowerArt, wheel: WheelArt, pitstop: PitStopArt, penalty: PenaltyArt }
 
 function GameCard({ g, go, big }) {
   const A = ART[g.id]

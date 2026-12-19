@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Share2, X, Copy, Activity } from 'lucide-react'
 import { useStore, useToast } from '../store'
 import Avatar from '../components/Avatar'
-import { rand, round2 } from '../lib/format'
+import { rand, round2, fmt, toDisp, fromDisp, curSym } from '../lib/format'
 
 const TICK = 250, PER_CANDLE = 8, VISIBLE = 90
 const UP = '#16C784', DN = '#EA3943'
 const g = () => Math.sqrt(-2 * Math.log(rand() || 1e-9)) * Math.cos(2 * Math.PI * rand())
 const usd = (v) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const sol = (v, d = 3) => (v >= 0 ? '' : '−') + Math.abs(v).toFixed(d) + ' SOL'
+const money = (v) => fmt(v) // positions are opened with the casino balance (USD, shown in display currency)
+const signed = (v) => (v >= 0 ? '+' : '') + fmt(v)
 const pct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(2) + '%'
 
 /** Procedural BTC: noisy drift with regime switches and occasional pump/dump impulses. */
@@ -37,7 +38,7 @@ export default function LarpBitcoin() {
   const [price, setPrice] = useState(feed.current.p)
   const [boot, setBoot] = useState(true)
   const [side, setSide] = useState(1)
-  const [amt, setAmt] = useState(1)
+  const [amt, setAmt] = useState(() => Math.round(toDisp(100)))
   const [lev, setLev] = useState(10)
   const [pos, setPos] = useState([])
   const [closed, setClosed] = useState({ margin: 0, sold: 0 })
@@ -49,13 +50,13 @@ export default function LarpBitcoin() {
   const value = (p, px) => Math.max(0, p.margin * (1 + p.lev * p.side * (px / p.entry - 1)))
 
   const closePos = (p, px = feed.current.p, why) => {
-    const v = round2(value(p, px) * 1000) / 1000
-    store.credit(v, 'sol')
-    store.record({ game: 'Larp Bitcoin', bet: p.margin, mult: v / p.margin, payout: v, currency: 'sol' })
+    const v = round2(value(p, px))
+    store.credit(v)
+    store.record({ game: 'Larp Bitcoin', bet: p.margin, mult: v / p.margin, payout: v, currency: 'usd' })
     setPos((l) => l.filter((x) => x.id !== p.id))
     setClosed((c) => ({ margin: c.margin + p.margin, sold: c.sold + v }))
     const pnl = v - p.margin
-    if (why !== 'silent') toast({ type: why === 'liq' ? 'loss' : pnl >= 0 ? 'win' : 'loss', title: why === 'liq' ? 'Ликвидация' : `${pnl >= 0 ? '+' : ''}${pnl.toFixed(3)} SOL`, msg: `${p.side > 0 ? 'Long' : 'Short'} ${p.lev}x · ${pct(pnl / p.margin)}` })
+    if (why !== 'silent') toast({ type: why === 'liq' ? 'loss' : pnl >= 0 ? 'win' : 'loss', title: why === 'liq' ? 'Ликвидация' : signed(pnl), msg: `${p.side > 0 ? 'Long' : 'Short'} ${p.lev}x · ${pct(pnl / p.margin)}` })
     return { ...p, exit: px, value: v }
   }
 
@@ -107,12 +108,12 @@ export default function LarpBitcoin() {
   }, [])
 
   const open = () => {
-    const m = round2(Number(amt) * 1000) / 1000
-    if (!(m > 0)) return toast({ type: 'loss', title: 'Введите сумму в SOL' })
-    if (!store.placeBet(m, 'sol')) return toast({ type: 'loss', title: 'Недостаточно SOL', msg: 'Пополните в профиле' })
+    const m = round2(fromDisp(amt))
+    if (!(m > 0)) return toast({ type: 'loss', title: 'Введите сумму' })
+    if (!store.placeBet(m)) return toast({ type: 'loss', title: 'Недостаточно средств', msg: 'Пополните баланс или обменяйте SOL в профиле' })
     const p = { id: Math.random().toString(36).slice(2), side, lev, margin: m, entry: feed.current.p, t: Date.now() }
     setPos((l) => [p, ...l]); setBought((b) => b + m)
-    toast({ type: 'info', title: `${side > 0 ? 'Long' : 'Short'} ${lev}x открыт`, msg: `${m} SOL @ ${usd(p.entry)}` })
+    toast({ type: 'info', title: `${side > 0 ? 'Long' : 'Short'} ${lev}x открыт`, msg: `${money(m)} @ ${usd(p.entry)}` })
   }
 
   const f = feed.current
@@ -159,16 +160,16 @@ export default function LarpBitcoin() {
               <button onClick={() => setSide(-1)} className={`btn py-2 text-sm ${side < 0 ? 'bg-[#EA3943] text-white' : 'text-[#8b97a7]'}`}>Sell / Short</button>
             </div>
             <div>
-              <div className="flex justify-between text-xs mb-1.5"><span className="text-[#8b97a7]">Сумма, SOL</span><span className="text-[#8b97a7]">Баланс <b className="text-white font-mono">{store.sol.toFixed(3)}</b></span></div>
+              <div className="flex justify-between text-xs mb-1.5"><span className="text-[#8b97a7]">Сумма, {curSym()}</span><span className="text-[#8b97a7]">Баланс <b className="text-white font-mono">{money(store.usd)}</b></span></div>
               <input type="number" min="0" step="0.1" value={amt} onChange={(e) => setAmt(e.target.value)} className="w-full bg-[#07090d] border border-[#1c2430] rounded-lg px-3 py-2.5 font-mono text-base outline-none focus:border-[#5eead4]" />
-              <div className="grid grid-cols-3 gap-1.5 mt-2">{[0.25, 0.5, 1].map((k) => <button key={k} onClick={() => setAmt(Math.floor(store.sol * k * 1000) / 1000)} className="btn py-1.5 text-xs bg-[#1c2430] text-[#d7dde6] hover:bg-[#263142]">{k * 100}%</button>)}</div>
+              <div className="grid grid-cols-3 gap-1.5 mt-2">{[0.25, 0.5, 1].map((k) => <button key={k} onClick={() => setAmt(Math.floor(toDisp(store.usd) * k * 100) / 100)} className="btn py-1.5 text-xs bg-[#1c2430] text-[#d7dde6] hover:bg-[#263142]">{k * 100}%</button>)}</div>
             </div>
             <div>
               <div className="text-xs text-[#8b97a7] mb-1.5">Плечо</div>
               <div className="grid grid-cols-4 gap-1.5">{[1, 5, 10, 25].map((l) => <button key={l} onClick={() => setLev(l)} className={`btn py-1.5 text-xs ${lev === l ? 'bg-[#5eead4] text-black' : 'bg-[#1c2430] text-[#d7dde6]'}`}>{l}x</button>)}</div>
             </div>
             <button onClick={open} className={`btn w-full py-3.5 text-base ${side > 0 ? 'bg-[#16C784] text-black hover:brightness-110' : 'bg-[#EA3943] text-white hover:brightness-110'}`}>{side > 0 ? 'Buy / Long' : 'Sell / Short'} {lev}x</button>
-            <p className="text-[11px] text-[#5b6573] leading-relaxed">Демо-счёт в SOL, баланс меняется в профиле. Цена BTC выдумана и генерируется на лету. При выходе из терминала позиции закрываются по рынку.</p>
+            <p className="text-[11px] text-[#5b6573] leading-relaxed">Покупка за обычный баланс казино (SOL можно обменять в профиле). Цена BTC выдумана и генерируется на лету. При выходе из терминала позиции закрываются по рынку.</p>
           </div>
         </div>
 
@@ -176,10 +177,10 @@ export default function LarpBitcoin() {
           <div className={`${panel} p-4`}>
             <div className="flex items-center justify-between mb-3"><span className="text-xs text-[#8b97a7]">P&L сессии</span>
               <button onClick={() => setShare({ title: 'Сессия', pnl: total, pct: bought ? total / bought : 0, side: null })} className="btn text-xs px-2 py-1 bg-[#1c2430] hover:bg-[#263142]"><Share2 size={12} /> Поделиться</button></div>
-            <div className={`font-mono text-3xl font-bold ${total >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]'}`}>{total >= 0 ? '+' : ''}{total.toFixed(3)} <span className="text-base">SOL</span></div>
+            <div className={`font-mono text-3xl font-bold ${total >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]'}`}>{signed(total)}</div>
             <div className="grid grid-cols-2 gap-2 mt-4 font-mono text-sm">
-              <Cell k="Bought" v={sol(bought)} /><Cell k="Sold" v={sol(closed.sold)} />
-              <Cell k="Holding" v={sol(holding)} /><Cell k="Unrealized" v={`${upnl >= 0 ? '+' : ''}${upnl.toFixed(3)} · ${openMargin ? pct(upnl / openMargin) : '0.00%'}`} c={upnl >= 0 ? UP : DN} />
+              <Cell k="Bought" v={money(bought)} /><Cell k="Sold" v={money(closed.sold)} />
+              <Cell k="Holding" v={money(holding)} /><Cell k="Unrealized" v={`${signed(upnl)} · ${openMargin ? pct(upnl / openMargin) : '0.00%'}`} c={upnl >= 0 ? UP : DN} />
             </div>
           </div>
 
@@ -198,10 +199,10 @@ export default function LarpBitcoin() {
                     return (
                       <tr key={p.id} className="border-t border-[#1c2430]">
                         <td className="px-4 py-2"><span className={`px-1.5 py-0.5 rounded text-xs font-bold ${p.side > 0 ? 'bg-[#16C784]/15 text-[#16C784]' : 'bg-[#EA3943]/15 text-[#EA3943]'}`}>{p.side > 0 ? 'LONG' : 'SHORT'} {p.lev}x</span></td>
-                        <td className="px-4 py-2">{p.margin.toFixed(3)}</td>
+                        <td className="px-4 py-2">{money(p.margin)}</td>
                         <td className="px-4 py-2">{p.entry.toFixed(1)}</td>
-                        <td className="px-4 py-2">{v.toFixed(3)}</td>
-                        <td className="px-4 py-2" style={{ color: pnl >= 0 ? UP : DN }}>{pnl >= 0 ? '+' : ''}{pnl.toFixed(3)} <span className="text-xs">({pct(pnl / p.margin)})</span></td>
+                        <td className="px-4 py-2">{money(v)}</td>
+                        <td className="px-4 py-2" style={{ color: pnl >= 0 ? UP : DN }}>{signed(pnl)} <span className="text-xs">({pct(pnl / p.margin)})</span></td>
                         <td className="px-4 py-2 text-right whitespace-nowrap">
                           <button onClick={() => setShare({ title: 'Позиция', pnl, pct: pnl / p.margin, side: p.side, lev: p.lev, entry: p.entry, mark: price })} className="btn px-2 py-1 bg-[#1c2430] hover:bg-[#263142] mr-1"><Share2 size={12} /></button>
                           <button onClick={() => closePos(p)} className="btn px-2.5 py-1 bg-white text-black text-xs">Закрыть</button>
@@ -232,7 +233,7 @@ const Cell = ({ k, v, c }) => <div className="bg-[#07090d] border border-[#1c243
 function ShareCard({ s, nick, avatar, onClose }) {
   const toast = useToast()
   const up = s.pnl >= 0
-  const text = `LARP BITCOIN · ${s.title}${s.side ? ` ${s.side > 0 ? 'LONG' : 'SHORT'} ${s.lev}x` : ''}: ${up ? '+' : ''}${s.pnl.toFixed(3)} SOL (${pct(s.pct)})`
+  const text = `LARP BITCOIN · ${s.title}${s.side ? ` ${s.side > 0 ? 'LONG' : 'SHORT'} ${s.lev}x` : ''}: ${signed(s.pnl)} (${pct(s.pct)})`
   return (
     <div className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm grid place-items-center p-4" onClick={onClose}>
       <div className="pop w-full max-w-md" onClick={(e) => e.stopPropagation()}>
@@ -241,7 +242,7 @@ function ShareCard({ s, nick, avatar, onClose }) {
           <div className="flex items-center gap-2"><BtcMark size={24} /><span className="font-mono text-sm tracking-widest text-[#5eead4]">LARP BITCOIN</span></div>
           <div className="mt-6 flex items-center gap-2 text-sm"><span className="h-5 w-5 rounded-full bg-[#F7931A] text-black grid place-items-center text-[10px] font-black">₿</span> BTC / USD {s.side && <span className={`px-1.5 rounded text-xs font-bold ${s.side > 0 ? 'bg-[#16C784] text-black' : 'bg-[#EA3943]'}`}>{s.side > 0 ? 'LONG' : 'SHORT'} {s.lev}x</span>}</div>
           <div className="mt-3 font-mono text-6xl font-bold" style={{ color: up ? UP : DN }}>{pct(s.pct)}</div>
-          <div className="font-mono text-xl mt-1">{up ? '+' : ''}{s.pnl.toFixed(3)} SOL</div>
+          <div className="font-mono text-xl mt-1">{signed(s.pnl)}</div>
           {s.entry && <div className="grid grid-cols-2 gap-3 mt-5 font-mono text-sm"><div><div className="text-[#5b6573] text-xs">Вход</div>{usd(s.entry)}</div><div><div className="text-[#5b6573] text-xs">Марк</div>{usd(s.mark)}</div></div>}
           <div className="mt-6 pt-4 border-t border-white/10 flex items-center gap-2 text-sm"><Avatar src={avatar} size={26} /><b>{nick}</b><span className="ml-auto text-xs text-[#5b6573]">демо · не финансовый совет</span></div>
         </div>

@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { Upload, Check, RotateCcw, Package, Wallet, Coins, History, Palette } from 'lucide-react'
+import { Upload, Check, RotateCcw, Package, Wallet, Coins, History, Palette, ArrowLeftRight } from 'lucide-react'
 import Avatar, { PRESETS, PresetAvatar } from './Avatar'
 import SkinCard from './Skin'
 import { useStore, useToast } from '../store'
-import { fmt, round2, CURRENCIES, fromDisp, dispLabel, getDisplay } from '../lib/format'
+import { fmt, round2, roundM, CURRENCIES, fromDisp, toDisp, dispLabel, getDisplay, curSym, SOL_USD } from '../lib/format'
 import { THEMES } from '../lib/themes'
 
 function BalanceBlock({ cur, label, icon: I, quick }) {
@@ -39,6 +39,58 @@ function BalanceBlock({ cur, label, icon: I, quick }) {
         <button onClick={() => apply('sub')} className="btn-ghost px-3 text-sm">Вычесть</button>
       </div>
       <button onClick={() => { store.patch({ [key]: 0 }); toast({ type: 'info', title: `Баланс ${cur} обнулён` }) }} className="mt-3 text-xs text-ink-mute hover:text-loss">Обнулить</button>
+    </div>
+  )
+}
+
+/** SOL ⇄ casino balance exchange at the fixed demo rate. */
+export function Exchange() {
+  const store = useStore()
+  const toast = useToast()
+  const [dir, setDir] = useState('sol2usd')
+  const [amt, setAmt] = useState('')
+  const toUsd = dir === 'sol2usd'
+  const n = Number(amt) || 0
+  // input is in SOL when selling SOL, otherwise in the display currency
+  const solAmt = toUsd ? roundM(n) : roundM(fromDisp(n) / SOL_USD)
+  const usdAmt = toUsd ? round2(n * SOL_USD) : round2(fromDisp(n))
+  const max = () => setAmt(toUsd ? String(store.sol) : String(Math.floor(toDisp(store.usd) * 100) / 100))
+  const go = () => {
+    if (!(n > 0)) return toast({ type: 'loss', title: 'Введите сумму' })
+    if (toUsd) {
+      if (store.sol < solAmt - 1e-9) return toast({ type: 'loss', title: 'Недостаточно SOL' })
+      store.patch((s) => ({ sol: roundM(s.sol - solAmt), usd: round2(s.usd + usdAmt) }))
+      toast({ type: 'win', title: `+${fmt(usdAmt)}`, msg: `Обменяно ${fmt(solAmt, 'SOL')}` })
+    } else {
+      if (store.usd < usdAmt - 1e-9) return toast({ type: 'loss', title: 'Недостаточно средств' })
+      store.patch((s) => ({ usd: round2(s.usd - usdAmt), sol: roundM(s.sol + solAmt) }))
+      toast({ type: 'win', title: `+${fmt(solAmt, 'SOL')}`, msg: `Обменяно ${fmt(usdAmt)}` })
+    }
+    setAmt('')
+  }
+  return (
+    <div className="card p-5">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="h-10 w-10 rounded-xl bg-volt/10 text-volt grid place-items-center"><ArrowLeftRight size={18} /></div>
+        <div><div className="font-extrabold">Обмен SOL ⇄ {getDisplay()}</div><div className="label">Курс: 1 SOL = {fmt(SOL_USD)}</div></div>
+      </div>
+      <div className="grid grid-cols-2 gap-1 p-1 bg-ink-950 rounded-xl mb-3">
+        <button onClick={() => { setDir('sol2usd'); setAmt('') }} className={`btn py-2 text-sm ${toUsd ? 'bg-volt text-ink-950' : 'text-ink-mute'}`}>SOL → {getDisplay()}</button>
+        <button onClick={() => { setDir('usd2sol'); setAmt('') }} className={`btn py-2 text-sm ${!toUsd ? 'bg-volt text-ink-950' : 'text-ink-mute'}`}>{getDisplay()} → SOL</button>
+      </div>
+      <div className="flex justify-between mb-1.5"><span className="label">Отдаёте</span><span className="label">Доступно: <span className="text-zinc-300">{toUsd ? fmt(store.sol, 'SOL') : fmt(store.usd)}</span></span></div>
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-volt font-bold">{toUsd ? '◎' : curSym()}</span>
+          <input type="number" min="0" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="0" className="field pl-8 font-bold" />
+        </div>
+        <button onClick={max} className="btn-ghost px-3 text-sm">MAX</button>
+      </div>
+      <div className="mt-3 bg-ink-950 border border-ink-line rounded-xl px-3 py-2.5 flex justify-between text-sm">
+        <span className="text-ink-mute">Получите</span>
+        <span className="font-extrabold text-volt tabular-nums">{toUsd ? fmt(usdAmt) : fmt(solAmt, 'SOL')}</span>
+      </div>
+      <button onClick={go} className="btn-volt w-full py-3 mt-3">Обменять</button>
     </div>
   )
 }
@@ -141,6 +193,7 @@ export default function Profile() {
         <BalanceBlock cur="USD" label={`Баланс казино (${getDisplay()})`} icon={Wallet} quick={{ USD: [100, 1000, 10000, 100000], RUB: [1000, 10000, 100000, 1000000], KZT: [5000, 50000, 500000, 5000000] }[getDisplay()]} />
         <BalanceBlock cur="SOL" label="Баланс Larp Axiom (SOL)" icon={Coins} quick={[1, 10, 100, 1000]} />
       </div>
+      <Exchange />
 
       <div className="card p-5">
         <div className="flex items-center gap-2 font-extrabold mb-3"><Package size={18} className="text-volt" /> Инвентарь скинов CS <span className="chip bg-ink-800 text-ink-mute">{store.inventory.length}</span></div>
