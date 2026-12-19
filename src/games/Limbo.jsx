@@ -3,7 +3,7 @@ import { Target } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { rand, clamp, fmt } from '../lib/format'
+import { rand, clamp, fmt, defaultBet } from '../lib/format'
 
 const EDGE = 0.99
 const MAX = 1_000_000
@@ -14,7 +14,7 @@ export default function Limbo() {
   const { placeBet } = useStore()
   const settle = useSettle()
   const toast = useToast()
-  const [bet, setBet] = useState(10)
+  const [bet, setBet] = useState(defaultBet)
   const [target, setTarget] = useState(2)
   const [shown, setShown] = useState(1)
   const [win, setWin] = useState(null)

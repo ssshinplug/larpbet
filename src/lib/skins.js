@@ -18,6 +18,26 @@ const RAW = [
   ['gloves', 'Hydra Gloves | Emerald', 180], ['gloves', 'Hand Wraps | Cobalt Skulls', 260], ['gloves', 'Moto Gloves | Polygon', 380],
   ['gloves', 'Driver Gloves | King Snake', 650], ['gloves', 'Sport Gloves | Vice', 1900], ['gloves', 'Specialist Gloves | Crimson Kimono', 2400],
   ['gloves', 'Sport Gloves | Pandora\'s Box', 4200],
+  // Premium catalogue (Upgrader targets): rarer finishes, StatTrak™/Souvenir and blue gems
+  ['smg', 'UMP-45 | Wild Child', 12], ['smg', 'MP9 | Starlight Protector', 18], ['smg', 'MAC-10 | Case Hardened', 30],
+  ['pistol', 'USP-S | The Traitor', 60], ['smg', 'P90 | Death by Kitty', 70], ['pistol', 'USP-S | Printstream', 90],
+  ['pistol', 'Desert Eagle | Golden Koi', 120], ['sniper', 'AWP | Printstream', 120], ['rifle', 'M4A4 | Temukau', 140],
+  ['sniper', 'SSG 08 | Blood in the Water', 150], ['rifle', 'AK-47 | The Empress', 180], ['sniper', 'AWP | Containment Breach', 260],
+  ['rifle', 'M4A1-S | Hot Rod', 450], ['pistol', 'Desert Eagle | Blaze', 650], ['pistol', 'P250 | Nuclear Threat', 700],
+  ['rifle', 'AK-47 | Jet Set', 900], ['sniper', 'AWP | Lightning Strike', 900], ['rifle', 'AK-47 | Case Hardened', 1200],
+  ['rifle', 'M4A1-S | Blue Phosphor', 1300], ['pistol', 'Glock-18 | Gamma Doppler', 1500], ['sniper', 'AWP | Fade', 1600],
+  ['sniper', 'AWP | Desert Hydra', 2100], ['rifle', 'AK-47 | Hydroponic', 2400], ['rifle', 'M4A4 | Poseidon', 2600],
+  ['rifle', 'M4A1-S | Knight', 2900], ['sniper', 'AWP | Prince', 4500], ['rifle', 'M4A1-S | Welcome to the Jungle', 4800],
+  ['rifle', 'AK-47 | Gold Arabesque', 5200], ['rifle', 'AK-47 | X-Ray', 8500], ['rifle', 'StatTrak™ M4A4 | Howl', 14500],
+  ['sniper', 'StatTrak™ AWP | Gungnir', 21000], ['rifle', 'StatTrak™ AK-47 | Wild Lotus', 25000], ['sniper', 'Souvenir AWP | Dragon Lore', 65000],
+  ['knife', 'Huntsman Knife | Tiger Tooth', 450], ['knife', 'Ursus Knife | Fade', 700], ['knife', 'Flip Knife | Lore', 900],
+  ['knife', 'Classic Knife | Fade', 1300], ['knife', 'Stiletto Knife | Fade', 1400], ['knife', 'Talon Knife | Doppler', 1500],
+  ['knife', 'Bayonet | Lore', 1800], ['knife', 'Skeleton Knife | Fade', 2100], ['knife', 'Butterfly Knife | Crimson Web', 4500],
+  ['knife', 'Karambit | Black Pearl', 12000], ['knife', 'Butterfly Knife | Doppler Black Pearl', 13500], ['knife', 'Karambit | Ruby', 14000],
+  ['knife', 'M9 Bayonet | Sapphire', 15000], ['knife', 'Butterfly Knife | Gamma Emerald', 16000], ['knife', 'Karambit | Sapphire', 18000],
+  ['knife', 'Butterfly Knife | Case Hardened Blue Gem', 95000], ['knife', 'Karambit | Case Hardened Blue Gem', 120000],
+  ['gloves', 'Hand Wraps | Slaughter', 900], ['gloves', 'Driver Gloves | Crimson Weave', 1200], ['gloves', 'Moto Gloves | Spearmint', 1600],
+  ['gloves', 'Specialist Gloves | Fade', 2100], ['gloves', 'Sport Gloves | Superconductor', 3800], ['gloves', 'Sport Gloves | Hedge Maze', 9000],
 ]
 export const RARITY = {
   blue: { name: 'Армейское', color: '#4B69FF' },
@@ -25,10 +45,13 @@ export const RARITY = {
   pink: { name: 'Засекреченное', color: '#D32CE6' },
   red: { name: 'Тайное', color: '#EB4B4B' },
   gold: { name: 'Нож / Перчатки', color: '#FACC15' },
+  contraband: { name: 'Контрабанда', color: '#FF9F1C' },
 }
-const rarityOf = (type, price) => (type === 'knife' || type === 'gloves' ? 'gold' : price < 3 ? 'blue' : price < 20 ? 'purple' : price < 100 ? 'pink' : 'red')
+const rarityOf = (type, price) => (type === 'knife' || type === 'gloves' ? 'gold' : price >= 10000 ? 'contraband' : price < 3 ? 'blue' : price < 20 ? 'purple' : price < 100 ? 'pink' : 'red')
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-export const SKINS = RAW.map(([type, name, price]) => ({ id: slug(name), type, name, price, rarity: rarityOf(type, price) }))
+const WEARS = ['FN', 'FN', 'MW', 'MW', 'FT', 'FN', 'MW', 'BS', 'WW']
+const wearOf = (name, price) => (/Fade|Doppler|Black Pearl|Ruby|Sapphire|Emerald/.test(name) || price >= 5000 ? 'FN' : WEARS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % WEARS.length])
+export const SKINS = RAW.map(([type, name, price]) => ({ id: slug(name), type, name, price, rarity: rarityOf(type, price), wear: wearOf(name, price) }))
 const byName = Object.fromEntries(SKINS.map((s) => [s.name, s]))
 export const skinById = Object.fromEntries(SKINS.map((s) => [s.id, s]))
 

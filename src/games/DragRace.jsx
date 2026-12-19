@@ -4,7 +4,7 @@ import { accent } from '../lib/themes'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt } from '../lib/format'
+import { rand, fmt, defaultBet } from '../lib/format'
 
 // Top-5 F1 constructors (2025 standings); liveries are drawn in-house, no team logos.
 const CARS = [
@@ -76,7 +76,7 @@ export default function DragRace() {
   const { placeBet } = useStore()
   const settle = useSettle()
   const toast = useToast()
-  const [bet, setBet] = useState(10)
+  const [bet, setBet] = useState(defaultBet)
   const [pick, setPick] = useState(0)
   const [odds, setOdds] = useState(makeOdds)
   const [phase, setPhase] = useState('idle') // idle | lights | race | done

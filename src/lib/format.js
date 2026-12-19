@@ -37,3 +37,6 @@ export const pickWeighted = (items, weightKey = 'w') => {
 }
 /** Demo SOL price in USD, used by the SOL ⇄ USD exchange and the Axiom terminal. */
 export const SOL_USD = 190
+/** Default stake per display currency: a round number in whatever currency the player sees. */
+export const DEFAULT_BET = { USD: 10, RUB: 1000, KZT: 5000 }
+export const defaultBet = () => fromDisp(DEFAULT_BET[display] ?? 10)

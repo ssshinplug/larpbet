@@ -3,13 +3,13 @@ import { Dices, ArrowUpDown } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { rand, clamp, fmt } from '../lib/format'
+import { rand, clamp, fmt, defaultBet } from '../lib/format'
 
 export default function Dice() {
   const { placeBet } = useStore()
   const settle = useSettle()
   const toast = useToast()
-  const [bet, setBet] = useState(10)
+  const [bet, setBet] = useState(defaultBet)
   const [target, setTarget] = useState(50)
   const [over, setOver] = useState(true)
   const [roll, setRoll] = useState(null)
