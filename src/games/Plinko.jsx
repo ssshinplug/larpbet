@@ -4,7 +4,7 @@ import { accent } from '../lib/themes'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { rand } from '../lib/format'
+import { rand, defaultBet } from '../lib/format'
 
 const RTP = 0.98
 const EDGE = { low: { 8: 5.6, 12: 11, 16: 16 }, medium: { 8: 13, 12: 33, 16: 110 }, high: { 8: 29, 12: 170, 16: 1000 } }
@@ -37,7 +37,7 @@ export default function Plinko() {
   const { placeBet } = useStore()
   const settle = useSettle()
   const toast = useToast()
-  const [bet, setBet] = useState(5)
+  const [bet, setBet] = useState(defaultBet)
   const [rows, setRows] = useState(12)
   const [risk, setRisk] = useState('medium')
   const [last, setLast] = useState([])

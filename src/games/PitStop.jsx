@@ -3,7 +3,7 @@ import { Timer, Wrench } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt } from '../lib/format'
+import { rand, fmt, defaultBet } from '../lib/format'
 import { TEAMS } from '../lib/f1data'
 
 const PERIOD = 1100 // ms for the strip to sweep there and back
@@ -38,7 +38,7 @@ export default function PitStop() {
   const { placeBet } = useStore()
   const settle = useSettle()
   const toast = useToast()
-  const [bet, setBet] = useState(10)
+  const [bet, setBet] = useState(defaultBet)
   const [team, setTeam] = useState(TEAMS[3])
   const [phase, setPhase] = useState('idle') // idle | arrive | aim | done
   const [pos, setPos] = useState(0)

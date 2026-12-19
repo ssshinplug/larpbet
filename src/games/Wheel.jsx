@@ -3,7 +3,7 @@ import { Disc3 } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { randInt, fmt } from '../lib/format'
+import { randInt, fmt, defaultBet } from '../lib/format'
 
 const RISKS = [['low', 'Низкий'], ['mid', 'Средний'], ['high', 'Высокий']]
 const SIZES = [10, 20, 30, 50]
@@ -34,7 +34,7 @@ export default function Wheel() {
   const { placeBet } = useStore()
   const settle = useSettle()
   const toast = useToast()
-  const [bet, setBet] = useState(10)
+  const [bet, setBet] = useState(defaultBet)
   const [risk, setRisk] = useState('mid')
   const [n, setN] = useState(20)
   const [rot, setRot] = useState(0)

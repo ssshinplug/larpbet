@@ -3,7 +3,7 @@ import { Goal } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { randInt, fmt } from '../lib/format'
+import { randInt, fmt, defaultBet } from '../lib/format'
 
 const MAX_SHOTS = 10
 // Keeper covers 1 zone, a whole column (2 zones) or a whole row (3 zones): every zone is equally likely to be covered.
@@ -26,7 +26,7 @@ export default function Penalty() {
   const { placeBet } = useStore()
   const settle = useSettle()
   const toast = useToast()
-  const [bet, setBet] = useState(10)
+  const [bet, setBet] = useState(defaultBet)
   const [lvl, setLvl] = useState(LEVELS[1])
   const [state, setState] = useState('idle') // idle | play | shooting | lost | won
   const [goals, setGoals] = useState(0)

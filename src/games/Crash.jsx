@@ -4,7 +4,7 @@ import { accent } from '../lib/themes'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt } from '../lib/format'
+import { rand, fmt, defaultBet } from '../lib/format'
 
 const GROWTH = 0.11 // m(t) = e^(GROWTH * t)
 const multAt = (t) => Math.exp(GROWTH * t)
@@ -16,7 +16,7 @@ export default function Crash() {
   const { placeBet } = useStore()
   const settle = useSettle()
   const toast = useToast()
-  const [bet, setBet] = useState(10)
+  const [bet, setBet] = useState(defaultBet)
   const [auto, setAuto] = useState(2)
   const [phase, setPhase] = useState('idle') // idle | run | crashed | cashed
   const [mult, setMult] = useState(1)

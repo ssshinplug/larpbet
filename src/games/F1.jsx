@@ -4,7 +4,7 @@ import { accent } from '../lib/themes'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt } from '../lib/format'
+import { rand, fmt, defaultBet } from '../lib/format'
 import { TRACKS, TEAMS, DRIVERS, LAPS, simulate, computeOdds, buildTrack } from '../lib/f1data'
 
 const teamName = (id) => TEAMS.find((t) => t.id === id).name
@@ -17,7 +17,7 @@ export default function F1() {
   const [kind, setKind] = useState('driver') // driver | team
   const [pick, setPick] = useState(0)        // driver index
   const [team, setTeam] = useState('mcl')
-  const [bet, setBet] = useState(10)
+  const [bet, setBet] = useState(defaultBet)
   const [phase, setPhase] = useState('idle') // idle | race | done
   const [board, setBoard] = useState(() => DRIVERS.map((_, i) => ({ i, d: 0, fin: null })))
   const [lap, setLap] = useState(0)

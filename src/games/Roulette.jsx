@@ -3,7 +3,7 @@ import { CircleDot, Trash2 } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { randInt, rand, round2, fmt, toDisp, fromDisp, dispLabel } from '../lib/format'
+import { randInt, rand, round2, fmt, toDisp, fromDisp, dispLabel, defaultBet } from '../lib/format'
 
 // 15 sectors: 0 green, 1–7 red, 8–14 black, interleaved
 const WHEEL = [0, 1, 8, 2, 9, 3, 10, 4, 11, 5, 12, 6, 13, 7, 14]
@@ -20,7 +20,7 @@ export default function Roulette() {
   const { placeBet, credit } = useStore()
   const settle = useSettle()
   const toast = useToast()
-  const [chip, setChip] = useState(10)
+  const [chip, setChip] = useState(defaultBet)
   const [bets, setBets] = useState({ red: 0, black: 0, green: 0 })
   const [hist, setHist] = useState(() => Array.from({ length: 15 }, () => WHEEL[randInt(0, 14)]))
   const [spinning, setSpinning] = useState(false)

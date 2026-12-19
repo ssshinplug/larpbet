@@ -3,7 +3,7 @@ import { Bomb, Gem } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt } from '../lib/format'
+import { rand, fmt, defaultBet } from '../lib/format'
 
 const N = 25
 export const minesMult = (mines, picks) => {
@@ -16,7 +16,7 @@ export default function Mines() {
   const { placeBet } = useStore()
   const settle = useSettle()
   const toast = useToast()
-  const [bet, setBet] = useState(10)
+  const [bet, setBet] = useState(defaultBet)
   const [mines, setMines] = useState(3)
   const [board, setBoard] = useState(null) // array of bool (mine)
   const [open, setOpen] = useState([])     // opened indices
