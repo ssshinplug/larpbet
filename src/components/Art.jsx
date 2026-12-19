@@ -144,3 +144,70 @@ export function GtaArt() {
     </svg>
   )
 }
+export function LimboArt() {
+  return (
+    <svg viewBox="0 0 200 150" className="w-full h-full">{defs('lb')}
+      <rect width="200" height="150" fill="url(#lbg)" />
+      <circle cx="100" cy="70" r="46" fill="none" stroke={Y} strokeOpacity=".25" strokeWidth="2" />
+      <circle cx="100" cy="70" r="30" fill="none" stroke={Y} strokeOpacity=".45" strokeWidth="2" />
+      <circle cx="100" cy="70" r="14" fill="url(#lb)" />
+      <text x="100" y="128" textAnchor="middle" fill="#fff" fontSize="26" fontWeight="800" fontFamily="Manrope">100.00x</text>
+    </svg>
+  )
+}
+export function TowerArt() {
+  return (
+    <svg viewBox="0 0 200 150" className="w-full h-full">{defs('tw')}
+      <rect width="200" height="150" fill="url(#twg)" />
+      {Array.from({ length: 6 }).map((_, r) => Array.from({ length: 3 }).map((_, c) => {
+        const lit = r >= 3 && c === [1, 0, 2][r - 3]
+        return <rect key={r + '-' + c} x={52 + c * 34} y={14 + r * 21} width="28" height="16" rx="4" fill={lit ? 'url(#tw)' : '#fff'} fillOpacity={lit ? 1 : 0.07} />
+      }))}
+    </svg>
+  )
+}
+export function WheelArt() {
+  const n = 16
+  return (
+    <svg viewBox="0 0 200 150" className="w-full h-full">{defs('wh')}
+      <rect width="200" height="150" fill="url(#whg)" />
+      <g transform="translate(100 80)">
+        {Array.from({ length: n }).map((_, i) => {
+          const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2, r = 56
+          const col = i === 0 ? Y : i % 2 ? '#2a2a31' : ['#22c55e', '#3b82f6', '#a855f7'][i % 3]
+          return <path key={i} d={`M0 0 L${r * Math.sin(a0)} ${-r * Math.cos(a0)} A${r} ${r} 0 0 1 ${r * Math.sin(a1)} ${-r * Math.cos(a1)}Z`} fill={col} stroke="#0b0b0d" strokeWidth="1.5" />
+        })}
+        <circle r="34" fill="#121215" />
+        <text y="6" textAnchor="middle" fill={Y} fontSize="16" fontWeight="800" fontFamily="Manrope">49.5x</text>
+      </g>
+      <path d="M92 14 H108 L100 28Z" fill={Y} stroke="#0b0b0d" />
+    </svg>
+  )
+}
+export function PitStopArt() {
+  return (
+    <svg viewBox="0 0 200 150" className="w-full h-full">{defs('ps')}
+      <rect width="200" height="150" fill="url(#psg)" />
+      <rect x="40" y="38" width="120" height="56" rx="6" fill="none" stroke={Y} strokeOpacity=".5" strokeDasharray="6 5" />
+      <path d="M58 60 Q 90 54 120 56 L 150 62 Q 160 66 150 70 L 120 76 Q 90 78 58 72Z" fill="#FF8000" stroke="#0b0b0d" strokeWidth="2" />
+      {[[66, 48], [66, 78], [128, 48], [128, 78]].map(([x, y], i) => <rect key={i} x={x} y={y} width="18" height="8" rx="2" fill="#111" />)}
+      <rect x="30" y="112" width="140" height="14" rx="7" fill="#fff" fillOpacity=".08" />
+      <rect x="94" y="112" width="12" height="14" fill="#fff" fillOpacity=".25" />
+      <rect x="97" y="110" width="6" height="18" rx="3" fill="#22c55e" />
+      <text x="100" y="26" textAnchor="middle" fill="#fff" fontSize="16" fontWeight="800" fontFamily="Manrope">1.82 s</text>
+    </svg>
+  )
+}
+export function PenaltyArt() {
+  return (
+    <svg viewBox="0 0 200 150" className="w-full h-full">{defs('pn')}
+      <rect width="200" height="150" fill="url(#png)" />
+      <path d="M30 100 V30 H170 V100" fill="none" stroke="#fff" strokeWidth="4" />
+      {[76, 123].map((x) => <line key={x} x1={x} x2={x} y1="32" y2="100" stroke="#fff" strokeOpacity=".12" />)}
+      <line x1="32" x2="168" y1="65" y2="65" stroke="#fff" strokeOpacity=".12" />
+      <g transform="translate(70 62) rotate(-30)"><rect x="-8" y="-10" width="16" height="24" rx="4" fill="url(#pn)" /><circle cy="-16" r="6" fill="#f5d0a9" /></g>
+      <circle cx="146" cy="46" r="9" fill="#fff" stroke="#111" strokeWidth="1.5" />
+      <path d="M100 130 Q 130 90 146 46" stroke={Y} strokeOpacity=".5" strokeWidth="2" strokeDasharray="4 4" fill="none" />
+    </svg>
+  )
+}

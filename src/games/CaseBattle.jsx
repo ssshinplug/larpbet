@@ -65,26 +65,28 @@ export default function CaseBattle() {
     if (loot?.items?.length && loot.mine) store.addItems(loot.items)
     setLoot(null)
     const players = [{ name: store.nick, avatar: store.avatar, me: true }, ...BOTS.slice(0, bots).map(([name, avatar]) => ({ name, avatar }))]
-      .map((p) => ({ ...p, drops: [], strip: null, target: 0 }))
+      .map((p) => ({ ...p, drops: [], lanes: [], target: 0 }))
     const b = { case: sel, rounds, round: 0, players, key: 0, done: false }
     setBattle(b)
-    runRound(b)
+    spinAll(b)
   }
 
-  const runRound = (b) => {
+  // All cases of every player spin at the same time: one strip per case, stacked one under another.
+  const spinAll = (b) => {
     const players = b.players.map((p) => {
-      const win = rollCase(b.case, rand)
-      const strip = Array.from({ length: 56 }, () => rollCase(b.case, rand))
-      strip[48] = win
-      return { ...p, strip, target: 48, pending: win }
+      const lanes = Array.from({ length: b.rounds }, () => {
+        const win = rollCase(b.case, rand)
+        const strip = Array.from({ length: 56 }, () => rollCase(b.case, rand))
+        strip[48] = win
+        return { strip, win }
+      })
+      return { ...p, lanes, target: 48 }
     })
     const nb = { ...b, players, key: b.key + 1 }
     setBattle(nb)
     timers.current.push(setTimeout(() => {
-      const after = { ...nb, round: nb.round + 1, players: nb.players.map((p) => ({ ...p, drops: [...p.drops, p.pending] })) }
-      if (after.round < after.rounds) { setBattle(after); timers.current.push(setTimeout(() => runRound(after), 700)) }
-      else finish(after)
-    }, SPIN + 250))
+      finish({ ...nb, round: nb.rounds, players: nb.players.map((p) => ({ ...p, drops: p.lanes.map((l) => l.win) })) })
+    }, SPIN + (b.rounds - 1) * 180 + 250))
   }
 
   const finish = (b) => {
@@ -134,9 +136,9 @@ export default function CaseBattle() {
           </div>
           <div>
             <div className="label mb-1.5">Кейсов на игрока</div>
-            <div className="grid grid-cols-3 gap-1.5">{[1, 2, 3].map((n) => <button key={n} disabled={running} onClick={() => setRounds(n)} className={`btn py-2 text-sm ${rounds === n ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{n}</button>)}</div>
+            <div className="grid grid-cols-5 gap-1.5">{[1, 2, 3, 4, 5].map((n) => <button key={n} disabled={running} onClick={() => setRounds(n)} className={`btn py-2 text-sm ${rounds === n ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{n}</button>)}</div>
           </div>
-          <button onClick={start} disabled={running} className="btn-volt w-full py-4 text-lg">{running ? `Раунд ${Math.min(battle.round + 1, battle.rounds)}/${battle.rounds}…` : bots ? `Начать баттл · ${fmt(cost)}` : `Открыть · ${fmt(cost)}`}</button>
+          <button onClick={start} disabled={running} className="btn-volt w-full py-4 text-lg">{running ? `Открываем ${battle.rounds > 1 ? battle.rounds + ' кейса' : 'кейс'}…` : bots ? `Начать баттл · ${fmt(cost)}` : `Открыть · ${fmt(cost)}`}</button>
           <p className="text-xs text-ink-mute">В баттле побеждает тот, у кого дроп дороже. Победитель забирает предметы всех игроков.</p>
           <div>
             <div className="label mb-1.5">Содержимое и шансы</div>
@@ -165,7 +167,12 @@ export default function CaseBattle() {
                   {win && <span className="chip bg-volt text-ink-950 flex items-center gap-1"><Crown size={12} /> Победа</span>}
                   <span className="ml-auto font-extrabold text-volt tabular-nums">{fmt(total)}</span>
                 </div>
-                <CaseStrip items={p.strip} target={p.target} spinKey={battle.key} duration={SPIN} compact={battle.players.length > 2} />
+                <div className="space-y-1.5">
+                  {p.lanes.map((l, j) => (
+                    <CaseStrip key={j} items={l.strip} target={p.target} spinKey={battle.key} duration={SPIN + j * 180}
+                      compact={battle.players.length > 2 || battle.rounds > 1} />
+                  ))}
+                </div>
                 {p.drops.length > 0 && <div className="flex gap-1.5 mt-2 overflow-x-auto">{p.drops.map((d, j) => <div key={j} className="w-24 shrink-0 pop"><SkinCard skin={d} size="sm" /></div>)}</div>}
               </div>
             )

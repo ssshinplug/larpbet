@@ -35,3 +35,5 @@ export const pickWeighted = (items, weightKey = 'w') => {
   for (const it of items) { if ((r -= it[weightKey]) < 0) return it }
   return items[items.length - 1]
 }
+/** Demo SOL price in USD, used by the SOL ⇄ USD exchange and the Axiom terminal. */
+export const SOL_USD = 190
