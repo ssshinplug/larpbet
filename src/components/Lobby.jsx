@@ -1,11 +1,12 @@
-import { ArrowRight, Lock, Sparkles, Zap, Trophy } from 'lucide-react'
+import { ArrowRight, Lock, Sparkles, Zap, Plane } from 'lucide-react'
 import { GAMES } from '../games/registry'
 import { CrashArt, MinesArt, PlinkoArt, DiceArt, RouletteArt, BattleArt, UpgradeArt, DragArt, F1Art, AxiomArt, GtaArt, LimboArt, TowerArt, WheelArt, PitStopArt, PenaltyArt } from './Art'
 import { SlotArt } from '../games/MineSlot'
+import { CoinflipArt, KenoArt, DragonTigerArt, ScratchArt, ChickenArt, PumpArt, HiLoArt, CupsArt, JackpotArt, AviaArt, EnchantArt, ContractArt, DefuseArt } from './Art2'
 import { useStore } from '../store'
 import { fmt } from '../lib/format'
 
-const ART = { crash: CrashArt, mines: MinesArt, plinko: PlinkoArt, dice: DiceArt, roulette: RouletteArt, mineslot: SlotArt, 'case-battle': BattleArt, upgrader: UpgradeArt, drag: DragArt, f1: F1Art, axiom: GtaArt, bitcoin: AxiomArt, limbo: LimboArt, tower: TowerArt, wheel: WheelArt, pitstop: PitStopArt, penalty: PenaltyArt }
+const ART = { crash: CrashArt, mines: MinesArt, plinko: PlinkoArt, dice: DiceArt, roulette: RouletteArt, mineslot: SlotArt, 'case-battle': BattleArt, upgrader: UpgradeArt, drag: DragArt, f1: F1Art, axiom: GtaArt, bitcoin: AxiomArt, limbo: LimboArt, tower: TowerArt, wheel: WheelArt, pitstop: PitStopArt, penalty: PenaltyArt, coinflip: CoinflipArt, keno: KenoArt, 'dragon-tiger': DragonTigerArt, scratch: ScratchArt, chicken: ChickenArt, pump: PumpArt, hilo: HiLoArt, cups: CupsArt, jackpot: JackpotArt, avia: AviaArt, enchant: EnchantArt, contracts: ContractArt, defuse: DefuseArt }
 
 function GameCard({ g, go, big }) {
   const A = ART[g.id]
@@ -39,13 +40,14 @@ export default function Lobby({ go }) {
   const { history, nick } = useStore()
   const originals = GAMES.filter((g) => g.group === 'originals')
   const featured = GAMES.filter((g) => g.group === 'featured')
+  const minecraft = GAMES.filter((g) => g.group === 'minecraft')
   const cs = GAMES.filter((g) => g.group === 'cs')
   const racing = GAMES.filter((g) => g.group === 'racing' || g.group === 'trading')
   return (
     <div className="max-w-[1240px] mx-auto space-y-8 fade-up">
       <div className="grid md:grid-cols-3 gap-3">
         <Promo tone="d" icon={Zap} title={`Привет, ${nick}.`} text="Баланс пополняется в профиле в один клик." cta="Профиль" onClick={() => go('profile')} />
-        <Promo tone="y" icon={Trophy} title="Рулетка 14x на зелёном" text="Красное, чёрное или риск на зеро." cta="Крутить" onClick={() => go('roulette')} />
+        <Promo tone="y" icon={Plane} title="Avia Masters" text="Долети до авианосца, собирая иксы и уворачиваясь от ракет." cta="Взлететь" onClick={() => go('avia')} />
         <Promo tone="d" icon={Sparkles} title="Case Battle" text={`10 кейсов от ${fmt(2.5)} до ${fmt(2500)}, баттлы против ботов.`} cta="Открыть" onClick={() => go('case-battle')} />
       </div>
 
@@ -57,6 +59,11 @@ export default function Lobby({ go }) {
       <section>
         <h2 className="text-lg font-extrabold mb-3">Казино</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{featured.map((g) => <GameCard key={g.id} g={g} go={go} />)}</div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-extrabold mb-3">Minecraft</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{minecraft.map((g) => <GameCard key={g.id} g={g} go={go} />)}</div>
       </section>
 
       <section>

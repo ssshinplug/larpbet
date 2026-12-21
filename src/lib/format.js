@@ -40,3 +40,5 @@ export const SOL_USD = 190
 /** Default stake per display currency: a round number in whatever currency the player sees. */
 export const DEFAULT_BET = { USD: 10, RUB: 1000, KZT: 5000 }
 export const defaultBet = () => fromDisp(DEFAULT_BET[display] ?? 10)
+/** Fisher–Yates shuffle (in place) using the crypto RNG. */
+export const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }

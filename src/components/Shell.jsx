@@ -73,7 +73,7 @@ export default function Shell({ route, go, onExit }) {
 
   let page
   if (route === 'profile') page = <Profile />
-  else if (game && !game.soon) { const C = game.component; page = <C key={game.id} /> }
+  else if (game && !game.soon) { const C = game.component; page = <C key={game.id} go={go} /> }
   else if (game?.soon) page = <Soon game={game} go={go} />
   else page = <Lobby go={go} />
 
