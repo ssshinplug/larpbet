@@ -60,7 +60,7 @@ export function StoreProvider({ children }) {
     return sum
   }, [patch])
 
-  const reset = useCallback(() => { try { localStorage.removeItem('larpbet.gta6') } catch {} patch({ ...DEFAULT_PROFILE }) }, [patch])
+  const reset = useCallback(() => { try { localStorage.removeItem('larpbet.gta6'); localStorage.removeItem('larpbet.gta6.chart') } catch {} patch({ ...DEFAULT_PROFILE }) }, [patch])
 
   const api = useMemo(() => ({ ...state, patch, placeBet, credit, record, reset, addItems, removeItems, sellItems, get: () => ref.current }),
     [state, patch, placeBet, credit, record, reset, addItems, removeItems, sellItems])

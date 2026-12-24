@@ -10,7 +10,8 @@ const MC_MIN = 1e5, MC_MAX = 1.2e8
 const DEPTH = 4 // how strongly the player's own orders move the price
 const SUPPLY = 1_000_000_000
 const TICK = 250, PER_CANDLE = 8, VISIBLE = 90, CANDLE_MS = TICK * PER_CANDLE
-const KEY = 'larpbet.gta6'
+const KEY = 'larpbet.gta6', CHART_KEY = 'larpbet.gta6.chart' // position and chart are stored apart: the small one must always fit
+const FEE = 0.01, DAY = 900 // candles shown as the '24h' change
 const UP = '#2ebd85', DN = '#f6465d', ACC = '#3fe0b0', BLUE = '#6b8afd'
 const BG = '#0c0d10', LINE = '#1c1d23', MUTED = '#7c7f8b'
 const TFS = [{ k: 1, l: '2s' }, { k: 5, l: '10s' }, { k: 15, l: '30s' }, { k: 30, l: '1m' }]
@@ -41,11 +42,12 @@ const POSTS = [
   'кто тут с 4 месяцев? отзовитесь', 'ATH снова будет, это вопрос времени', 'Купил на хаях, продал на лоях. Классика',
 ]
 
-function loadSaved() { try { return JSON.parse(localStorage.getItem(KEY)) || null } catch { return null } }
+const load = (key) => { try { return JSON.parse(localStorage.getItem(key)) || null } catch { return null } }
 
-function makeFeed(start) {
-  const f = makeMarket({ lo: MC_MIN, hi: MC_MAX, start: start || Math.exp(Math.log(4e5) + rand() * Math.log(20)), sigma: 0.008, history: 2700, perCandle: PER_CANDLE })
-  f.trades = []; f.fees = 6.45e3 + rand() * 2e3
+function makeFeed(start, saved) {
+  const f = makeMarket({ lo: MC_MIN, hi: MC_MAX, start: start || Math.exp(Math.log(4e5) + rand() * Math.log(20)), sigma: 0.008, history: 2700, perCandle: PER_CANDLE, saved })
+  const restored = !!saved && f.n === saved.n
+  f.trades = restored ? saved.trades : []; f.fees = restored ? saved.fees : 6.45e3 + rand() * 2e3
   const now = Date.now()
   const addTrade = (buy, m, t) => {
     const sol = +(Math.exp(gauss() * 1.1) * 0.6).toFixed(3)
@@ -53,16 +55,16 @@ function makeFeed(start) {
     f.trades.unshift({ id: f.n + '-' + rand(), buy, sol, m, w: trader(), t, ci: f.ci })
     if (f.trades.length > 400) f.trades.length = 400
   }
-  // back-date the generated history so timestamps look like a live chart
+  // the last candle is "now": the market stands still while the terminal is closed
   f.t0 = now - f.ci * CANDLE_MS
-  f.candles.slice(-280).forEach((k, i, a) => addTrade(rand() < (k.c >= k.o ? 0.7 : 0.3), k.l + (k.h - k.l) * rand(), now - (a.length - i - rand()) * CANDLE_MS))
+  if (!restored) f.candles.slice(-280).forEach((k, i, a) => addTrade(rand() < (k.c >= k.o ? 0.7 : 0.3), k.l + (k.h - k.l) * rand(), now - (a.length - i - rand()) * CANDLE_MS))
   const step = f.step
   f.step = () => { step(); if (rand() < 0.35) addTrade(rand() < (f.last >= 0 ? 0.8 : 0.2), f.m, Date.now()) }
   // Orders move the price along a curve, so splitting an order or buying and selling right back earns nothing.
   f.quoteBuy = (usd) => (SUPPLY / DEPTH) * Math.log(1 + (DEPTH * usd) / f.m) // tokens for usd
   f.quoteSell = (tokens) => (f.m / DEPTH) * (1 - Math.exp((-DEPTH * tokens) / SUPPLY)) // usd for tokens
   f.impact = (tokens) => f.push((DEPTH * tokens) / SUPPLY)
-  f.open = f.candles[f.candles.length - 900].o
+  if (restored && start && Math.abs(start / f.m - 1) > 1e-9) f.push(Math.log(start / f.m)) // chart is older than the position
   return f
 }
 
@@ -74,9 +76,10 @@ function makePost(f, mine) {
 export default function Axiom() {
   const store = useStore()
   const toast = useToast()
-  const saved = useRef(loadSaved())
+  const saved = useRef(load(KEY))
+  const chartSaved = useRef(null)
   const feed = useRef(null)
-  if (!feed.current) feed.current = makeFeed(saved.current?.m)
+  if (!feed.current) feed.current = makeFeed(saved.current?.m, (chartSaved.current = load(CHART_KEY)))
   const [m, setM] = useState(feed.current.m)
   const [tab, setTab] = useState('buy')
   const [amt, setAmt] = useState('0.5')
@@ -88,13 +91,15 @@ export default function Axiom() {
   const [tf, setTf] = useState(1)
   const [logScale, setLogScale] = useState(false)
   const [tradeTab, setTradeTab] = useState('all')
-  const [posts, setPosts] = useState(() => Array.from({ length: 9 }, () => makePost(feed.current)).sort((a, b) => b.t - a.t))
+  const [posts, setPosts] = useState(() => chartSaved.current?.posts || Array.from({ length: 9 }, () => makePost(feed.current)).sort((a, b) => b.t - a.t))
   const [draft, setDraft] = useState('')
   const [fav, setFav] = useState(false)
   const [, force] = useState(0)
   const cv = useRef(null)
   const hover = useRef(null)
-  const posRef = useRef(pos); posRef.current = pos
+  const posRef = useRef(pos)
+  const updatePos = (p) => { posRef.current = p; setPos(p); persist() }
+  const postsRef = useRef(posts); postsRef.current = posts
   const view = useRef({}); view.current = { unit, metric, tf, logScale }
 
   const priceSol = (mcap) => mcap / SUPPLY / SOL_USD
@@ -102,7 +107,13 @@ export default function Axiom() {
   const fv = (x, v = view.current) => (v.metric === 'price' ? tiny(x) : short(x))
   const pre = (v = view.current) => (v.unit === 'USD' ? '$' : '')
   const suf = (v = view.current) => (v.unit === 'SOL' ? ' SOL' : '')
-  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ m: feed.current.m, pos: posRef.current })) } catch {} }
+  const persist = () => {
+    const f = feed.current
+    try { localStorage.setItem(KEY, JSON.stringify({ m: f.m, pos: posRef.current })) } catch {}
+    try { localStorage.setItem(CHART_KEY, JSON.stringify({ ...f.snapshot(), trades: f.trades, fees: f.fees, posts: postsRef.current })) } catch {}
+  }
+  /** SOL received if `tokens` were sold right now, after price impact and fee. Used for the sale itself and for PnL, so they always agree. */
+  const saleValue = (tokens) => (feed.current.quoteSell(tokens) / SOL_USD) * (1 - FEE)
 
   const draw = () => {
     const c = cv.current; if (!c) return
@@ -210,14 +221,15 @@ export default function Axiom() {
     let k = 0
     const id = setInterval(() => {
       feed.current.step(); setM(feed.current.m); draw()
-      if (feed.current.n % 8 === 0) persist()
+      if (feed.current.n % 16 === 0) persist()
       if (++k % 4 === 0) force((n) => n + 1) // refresh ages
       if (rand() < 0.012) setPosts((ps) => [makePost(feed.current, { t: Date.now() }), ...ps].slice(0, 40))
     }, TICK)
     const ro = new ResizeObserver(draw); ro.observe(cv.current)
-    return () => { clearTimeout(t); clearInterval(id); ro.disconnect(); persist() }
+    addEventListener('pagehide', persist)
+    return () => { removeEventListener('pagehide', persist); clearTimeout(t); clearInterval(id); ro.disconnect(); persist() }
   }, [])
-  useEffect(() => { persist() }, [pos])
+  useEffect(() => { persist() }, [posts])
   useEffect(() => { draw() }, [unit, metric, tf, logScale])
 
   const onMove = (e) => { const r = cv.current.getBoundingClientRect(); hover.current = { x: e.clientX - r.left, y: e.clientY - r.top }; draw() }
@@ -228,10 +240,11 @@ export default function Axiom() {
     if (!(s > 0)) return toast({ type: 'loss', title: 'Введите сумму в SOL' })
     if (!store.placeBet(s, 'sol')) return toast({ type: 'loss', title: 'Недостаточно SOL', msg: 'Пополните баланс в профиле' })
     const f = feed.current
-    const got = f.quoteBuy(s * 0.99 * SOL_USD) // 1% fee
+    const got = f.quoteBuy(s * (1 - FEE) * SOL_USD)
     f.impact(got)
     f.trades.unshift({ id: 'me' + Date.now(), buy: true, sol: s, m: f.m, w: 'Вы', me: true, t: Date.now(), ci: f.ci })
-    setPos((p) => ({ ...p, tokens: p.tokens + got, cost: p.cost + s, bought: p.bought + s }))
+    const p = posRef.current
+    updatePos({ ...p, tokens: p.tokens + got, cost: p.cost + s, bought: p.bought + s })
     setM(f.m); draw()
     toast({ type: 'info', title: `Куплено ${tok(got)} $GTA6`, msg: `${s} SOL · MC $${short(f.m)}` })
   }
@@ -239,12 +252,12 @@ export default function Axiom() {
     const p = posRef.current
     if (!(p.tokens > 0)) return toast({ type: 'loss', title: 'Нет токенов для продажи' })
     const f = feed.current
-    const qty = p.tokens * k, recv = (f.quoteSell(qty) / SOL_USD) * 0.99, costPart = p.cost * k
+    const qty = p.tokens * k, recv = saleValue(qty), costPart = p.cost * k
     f.impact(-qty)
     f.trades.unshift({ id: 'me' + Date.now(), buy: false, sol: +recv.toFixed(3), m: f.m, w: 'Вы', me: true, t: Date.now(), ci: f.ci })
     store.credit(recv, 'sol')
     store.record({ game: 'Larp Axiom', bet: costPart, mult: costPart ? recv / costPart : 0, payout: recv, currency: 'sol' })
-    setPos({ ...p, tokens: k >= 1 ? 0 : p.tokens - qty, cost: k >= 1 ? 0 : p.cost - costPart, sold: p.sold + recv })
+    updatePos({ ...p, tokens: k >= 1 ? 0 : p.tokens - qty, cost: k >= 1 ? 0 : p.cost - costPart, sold: p.sold + recv })
     setM(f.m); draw()
     const pnl = recv - costPart
     toast({ type: pnl >= 0 ? 'win' : 'loss', title: `Продано на ${recv.toFixed(3)} SOL`, msg: `PnL ${pnl >= 0 ? '+' : ''}${pnl.toFixed(3)} SOL` })
@@ -258,17 +271,17 @@ export default function Axiom() {
   }
   const postComment = () => {
     const t = draft.trim(); if (!t) return
-    const value = pos.tokens * priceSol(m) * SOL_USD
-    setPosts((ps) => [makePost(feed.current, { name: store.nick, me: true, avatar: store.avatar, likes: 0, hold: value, pnl: pos.cost ? (pos.tokens * priceSol(m)) / pos.cost - 1 : 0, text: t.slice(0, 280), t: Date.now() }), ...ps])
+    const worth = saleValue(pos.tokens)
+    setPosts((ps) => [makePost(feed.current, { name: store.nick, me: true, likes: 0, hold: worth * SOL_USD, pnl: pos.cost ? worth / pos.cost - 1 : 0, text: t.slice(0, 280), t: Date.now() }), ...ps])
     setDraft('')
   }
 
   const f = feed.current
   const ps = priceSol(m)
-  const value = pos.tokens * ps
+  const value = saleValue(pos.tokens)
   const total = pos.sold + value - pos.bought
   const totalPct = pos.bought ? total / pos.bought : 0
-  const chg = m / f.open - 1
+  const chg = m / f.candles[Math.max(0, f.candles.length - DAY)].o - 1
   const holders = 2400 + (Math.round(Math.log(m) * 180) % 900)
   const recent = f.trades.filter((t) => Date.now() - t.t < 5 * 60e3)
   const bVol = recent.filter((t) => t.buy).reduce((s, t) => s + t.sol * SOL_USD, 0)
@@ -360,7 +373,7 @@ export default function Axiom() {
               {posts.map((p) => (
                 <div key={p.id} className="px-3 py-2.5 border-b border-[#1c1d23]">
                   <div className="flex items-center gap-2 text-[12px]">
-                    <div className="w-5 h-5 rounded-full overflow-hidden shrink-0">{p.me ? <Avatar src={p.avatar} size={20} /> : <PresetAvatar i={p.av} />}</div>
+                    <div className="w-5 h-5 rounded-full overflow-hidden shrink-0">{p.me ? <Avatar src={store.avatar} size={20} /> : <PresetAvatar i={p.av} />}</div>
                     <b className="truncate max-w-[90px] text-[13px]">{p.name}</b>
                     <span className="ml-auto flex items-center gap-1 text-[#9a9daa]"><Heart size={11} />{p.likes}</span>
                     <span className="tabular-nums">${short(p.hold)}</span>
@@ -407,7 +420,7 @@ export default function Axiom() {
                 </div>
               </div>
               <div className="text-[12px] text-[#7c7f8b] tabular-nums">
-                {tab === 'buy' ? `≈ ${tok(f.quoteBuy(amtNum * 0.99 * SOL_USD))} GTA6` : `≈ ${((f.quoteSell(pos.tokens * Math.min(1, amtNum / 100)) / SOL_USD) * 0.99).toFixed(3)} SOL`} · комиссия 1%
+                {tab === 'buy' ? `≈ ${tok(f.quoteBuy(amtNum * (1 - FEE) * SOL_USD))} GTA6` : `≈ ${saleValue(pos.tokens * Math.min(1, amtNum / 100)).toFixed(3)} SOL`} · комиссия 1%
               </div>
               <button onClick={submit} disabled={tab === 'sell' && !pos.tokens} className="w-full py-3 rounded-full font-bold text-[15px] transition hover:brightness-110 active:scale-[.98] disabled:opacity-40" style={{ background: tab === 'buy' ? ACC : DN, color: tab === 'buy' ? '#000' : '#fff' }}>{tab === 'buy' ? 'Buy GTA6' : 'Sell GTA6'}</button>
             </div>
