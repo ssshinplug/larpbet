@@ -21,24 +21,24 @@ function BalanceBlock({ cur, label, icon: I, quick }) {
     setAmt('')
   }
   return (
-    <div className="card p-5">
+    <div className="card p-5 max-sm:p-4">
       <div className="flex items-center gap-3 mb-4">
         <div className="h-10 w-10 rounded-xl bg-volt/10 text-volt grid place-items-center"><I size={18} /></div>
         <div><div className="label">{label}</div><div className="text-2xl font-extrabold tabular-nums">{fmt(val, cur)}</div></div>
       </div>
-      <div className="grid grid-cols-4 gap-2 mb-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
         {quick.map((q) => (
           <button key={q} onClick={() => { const add = cur === 'SOL' ? q : fromDisp(q); store.patch((s) => ({ [key]: s[key] + add })); toast({ type: 'win', title: `+${fmt(add, cur)}`, msg: 'Баланс пополнен' }) }}
-            className="btn-ghost py-2 text-sm">+{cur === 'SOL' ? q.toLocaleString('en-US') : dispLabel(q)}</button>
+            className="btn-ghost py-2 max-sm:py-2.5 text-sm">+{cur === 'SOL' ? q.toLocaleString('en-US') : dispLabel(q)}</button>
         ))}
       </div>
       <div className="flex gap-2 flex-wrap">
-        <input type="number" min="0" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="Сумма" className="field flex-1 min-w-[120px]" />
-        <button onClick={() => apply('set')} className="btn-volt px-3 text-sm">Установить</button>
-        <button onClick={() => apply('add')} className="btn-ghost px-3 text-sm">Добавить</button>
-        <button onClick={() => apply('sub')} className="btn-ghost px-3 text-sm">Вычесть</button>
+        <input type="number" min="0" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="Сумма" className="field flex-1 min-w-[120px] max-sm:basis-full" />
+        <button onClick={() => apply('set')} className="btn-volt px-3 max-sm:px-1 max-sm:flex-1 max-sm:py-2.5 text-sm">Установить</button>
+        <button onClick={() => apply('add')} className="btn-ghost px-3 max-sm:px-1 max-sm:flex-1 max-sm:py-2.5 text-sm">Добавить</button>
+        <button onClick={() => apply('sub')} className="btn-ghost px-3 max-sm:px-1 max-sm:flex-1 max-sm:py-2.5 text-sm">Вычесть</button>
       </div>
-      <button onClick={() => { store.patch({ [key]: 0 }); toast({ type: 'info', title: `Баланс ${cur} обнулён` }) }} className="mt-3 text-xs text-ink-mute hover:text-loss">Обнулить</button>
+      <button onClick={() => { store.patch({ [key]: 0 }); toast({ type: 'info', title: `Баланс ${cur} обнулён` }) }} className="mt-3 max-sm:mt-1 max-sm:py-2 text-xs text-ink-mute hover:text-loss">Обнулить</button>
     </div>
   )
 }
@@ -69,7 +69,7 @@ export function Exchange() {
     setAmt('')
   }
   return (
-    <div className="card p-5">
+    <div className="card p-5 max-sm:p-4">
       <div className="flex items-center gap-3 mb-4">
         <div className="h-10 w-10 rounded-xl bg-volt/10 text-volt grid place-items-center"><ArrowLeftRight size={18} /></div>
         <div><div className="font-extrabold">Обмен SOL ⇄ {getDisplay()}</div><div className="label">Курс: 1 SOL = {fmt(SOL_USD)}</div></div>
@@ -127,7 +127,7 @@ export default function Profile() {
 
   return (
     <div className="max-w-[1100px] mx-auto space-y-4 fade-up">
-      <div className="card p-5 sm:p-6 flex flex-col sm:flex-row gap-6 items-start">
+      <div className="card p-4 sm:p-6 flex flex-col sm:flex-row gap-6 max-sm:gap-4 items-start">
         <div className="relative">
           <Avatar src={store.avatar} size={104} className="ring-2 ring-volt" />
           <button onClick={() => file.current?.click()} className="absolute -bottom-1 -right-1 h-9 w-9 rounded-full bg-volt text-ink-950 grid place-items-center shadow-volt"><Upload size={16} /></button>
@@ -156,7 +156,7 @@ export default function Profile() {
       </div>
 
 
-      <div className="card p-5 grid md:grid-cols-2 gap-6">
+      <div className="card p-5 max-sm:p-4 grid md:grid-cols-2 gap-6">
         <div>
           <div className="flex items-center gap-2 font-extrabold mb-3"><Wallet size={18} className="text-volt" /> Валюта сайта</div>
           <div className="grid grid-cols-3 gap-2">
@@ -195,7 +195,7 @@ export default function Profile() {
       </div>
       <Exchange />
 
-      <div className="card p-5">
+      <div className="card p-5 max-sm:p-4">
         <div className="flex items-center gap-2 font-extrabold mb-3"><Package size={18} className="text-volt" /> Инвентарь скинов CS <span className="chip bg-ink-800 text-ink-mute">{store.inventory.length}</span></div>
         {store.inventory.length === 0 ? (
           <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
@@ -207,25 +207,25 @@ export default function Profile() {
             <span className="text-ink-mute">Стоимость: <b className="text-volt">{fmt(store.inventory.reduce((a, i) => a + i.price, 0))}</b></span>
             <button onClick={() => { const s = store.sellItems(store.inventory.map((i) => i.uid)); toast({ type: 'win', title: `Продано на ${fmt(s)}` }) }} className="btn-volt px-3 py-1.5 text-sm ml-auto">Продать всё</button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 auto-rows-max gap-2 max-h-[420px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 auto-rows-max gap-2 max-sm:max-h-[60dvh] sm:max-h-[420px] overflow-y-auto pr-1">
             {store.inventory.map((it) => (
               <SkinCard key={it.uid} skin={it} footer={
-                <button onClick={() => { const s = store.sellItems([it.uid]); toast({ type: 'win', title: `+${fmt(s)}`, msg: `Продано: ${it.name}` }) }} className="btn-ghost w-full mt-1.5 py-1 text-[11px]">Продать</button>} />
+                <button onClick={() => { const s = store.sellItems([it.uid]); toast({ type: 'win', title: `+${fmt(s)}`, msg: `Продано: ${it.name}` }) }} className="btn-ghost w-full mt-1.5 py-1 max-sm:py-2 text-[11px]">Продать</button>} />
             ))}
           </div>
         </>)}
       </div>
 
-      <div className="card p-5">
+      <div className="card p-5 max-sm:p-4">
         <div className="flex items-center gap-2 font-extrabold mb-3"><History size={18} className="text-volt" /> История ставок</div>
         <div className="max-h-72 overflow-y-auto text-sm divide-y divide-ink-line">
           {store.history.length === 0 && <div className="text-ink-mute">Ставок ещё не было.</div>}
           {store.history.map((h, i) => (
-            <div key={i} className="flex gap-3 py-2">
-              <span className="w-28 font-semibold truncate">{h.game}</span>
-              <span className="text-ink-mute tabular-nums">{new Date(h.t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
-              <span className="ml-auto tabular-nums">{fmt(h.bet, h.currency === 'sol' ? 'SOL' : 'USD')} × {h.mult.toFixed(2)}</span>
-              <span className={`w-24 text-right font-bold tabular-nums ${h.profit > 0 ? 'text-volt' : h.profit < 0 ? 'text-loss' : ''}`}>{h.profit > 0 ? '+' : ''}{fmt(h.profit, h.currency === 'sol' ? 'SOL' : 'USD')}</span>
+            <div key={i} className="flex gap-3 max-sm:gap-y-0.5 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] py-2">
+              <span className="w-28 max-sm:w-auto font-semibold truncate">{h.game}</span>
+              <span className="text-ink-mute tabular-nums max-sm:order-3 max-sm:text-xs">{new Date(h.t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="ml-auto tabular-nums max-sm:order-4 max-sm:text-xs max-sm:text-ink-mute">{fmt(h.bet, h.currency === 'sol' ? 'SOL' : 'USD')} × {h.mult.toFixed(2)}</span>
+              <span className={`w-24 max-sm:w-auto text-right font-bold tabular-nums ${h.profit > 0 ? 'text-volt' : h.profit < 0 ? 'text-loss' : ''}`}>{h.profit > 0 ? '+' : ''}{fmt(h.profit, h.currency === 'sol' ? 'SOL' : 'USD')}</span>
             </div>
           ))}
         </div>
@@ -233,7 +233,7 @@ export default function Profile() {
 
       <div className="flex justify-end">
         {confirm ? (
-          <div className="flex items-center gap-2 text-sm"><span className="text-ink-mute">Сбросить профиль, балансы и историю?</span>
+          <div className="flex flex-wrap justify-end items-center gap-2 text-sm"><span className="text-ink-mute">Сбросить профиль, балансы и историю?</span>
             <button onClick={() => { store.reset(); setConfirm(false); toast({ type: 'info', title: 'Профиль сброшен' }) }} className="btn px-3 py-2 bg-loss text-white">Да, сбросить</button>
             <button onClick={() => setConfirm(false)} className="btn-ghost px-3 py-2">Отмена</button></div>
         ) : <button onClick={() => setConfirm(true)} className="btn-ghost px-3 py-2 text-sm"><RotateCcw size={14} /> Сбросить всё</button>}

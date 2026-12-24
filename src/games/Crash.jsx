@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Rocket } from 'lucide-react'
 import { accent } from '../lib/themes'
@@ -109,18 +110,18 @@ export default function Crash() {
           <div className="label mb-1.5">Авто-кэшаут (x)</div>
           <input type="number" min="1.01" step="0.01" value={auto} disabled={running} onChange={(e) => setAuto(e.target.value)} className="field font-bold" />
         </div>
-        {running && !cashedAt ? (
+        <Dock>{running && !cashedAt ? (
           <button onClick={() => cashout()} className="btn-volt py-4 text-lg">Забрать {fmt(Number(bet) * mult)}</button>
         ) : (
           <button onClick={start} disabled={running} className="btn-volt py-4 text-lg">{running ? 'Ждём обвала…' : 'Поставить'}</button>
-        )}
+        )}</Dock>
         <p className="text-xs text-ink-mute leading-relaxed">Множитель растёт с 1.00x. Заберите ставку до того, как ракета взорвётся. Авто-кэшаут сработает сам.</p>
       </>}>
       <div className="flex gap-1.5 overflow-x-auto pb-2">
         {hist.map((h, i) => <span key={i} className={`chip shrink-0 ${h >= 2 ? 'bg-volt/15 text-volt' : 'bg-ink-800 text-zinc-400'}`}>{h.toFixed(2)}x</span>)}
         {!hist.length && <span className="chip bg-ink-800 text-ink-mute">История раундов</span>}
       </div>
-      <div className="relative h-[360px] sm:h-[440px]">
+      <div className="relative stage-h sm:h-[440px]">
         <canvas ref={cv} className="absolute inset-0 w-full h-full" />
         <div className="absolute inset-0 grid place-items-center pointer-events-none">
           <div className="text-center">

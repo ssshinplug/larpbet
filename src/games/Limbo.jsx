@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useRef, useState } from 'react'
 import { Target } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -58,20 +59,20 @@ export default function Limbo() {
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-mute font-bold">x</span>
           </div>
           <div className="grid grid-cols-5 gap-1.5 mt-2">{[1.5, 2, 5, 10, 100].map((m) => (
-            <button key={m} disabled={busy} onClick={() => setTarget(m)} className={`btn py-1.5 text-xs ${t === m ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{m}x</button>
+            <button key={m} disabled={busy} onClick={() => setTarget(m)} className={`btn py-1.5 max-sm:py-2.5 text-xs ${t === m ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{m}x</button>
           ))}</div>
         </div>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Шанс</div><div className="font-extrabold">{chance < 0.01 ? chance.toExponential(2) : chance.toFixed(2)}%</div></div>
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Выигрыш</div><div className="font-extrabold text-volt truncate">{fmt(Number(bet) * t)}</div></div>
         </div>
-        <button onClick={go} disabled={busy} className="btn-volt py-4 text-lg">Играть</button>
+        <Dock><button onClick={go} disabled={busy} className="btn-volt py-4 text-lg">Играть</button></Dock>
         <p className="text-xs text-ink-mute">Выпадает случайный множитель. Если он не меньше цели, ставка умножается на цель. Преимущество казино 1%.</p>
       </>}>
       <div className="flex gap-1.5 overflow-x-auto pb-2 min-h-[30px]">
         {hist.map((h, i) => <span key={i} className={`chip shrink-0 ${h.ok ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-400'}`}>{h.r.toFixed(2)}x</span>)}
       </div>
-      <div className="relative min-h-[380px] grid place-items-center overflow-hidden">
+      <div className="relative stage-min sm:min-h-[380px] grid place-items-center overflow-hidden">
         <div className="absolute inset-0 opacity-60" style={{ background: win === true ? 'radial-gradient(circle at 50% 50%, rgb(var(--volt) / .25), transparent 60%)' : win === false ? 'radial-gradient(circle at 50% 50%, rgb(239 68 68 / .18), transparent 60%)' : 'radial-gradient(circle at 50% 50%, rgb(255 255 255 / .04), transparent 60%)' }} />
         <div className="relative text-center">
           <div key={hist.length} className={`text-7xl sm:text-9xl font-extrabold tabular-nums tracking-tight transition-colors ${win === true ? 'text-volt drop-shadow-[0_0_30px_rgb(var(--volt)/.6)]' : win === false ? 'text-loss' : 'text-white'} ${win === false ? 'shake' : ''}`}>

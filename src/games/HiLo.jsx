@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useState } from 'react'
 import { ArrowUpDown, ArrowUp, ArrowDown, SkipForward } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -51,9 +52,9 @@ export default function HiLo() {
   return (
     <GameLayout title="Hi-Lo" icon={ArrowUpDown} badge="Originals"
       controls={<>
-        <BetControls value={bet} onChange={setBet} disabled={playing} />
-        {playing ? <>
-          <div className="grid grid-cols-2 gap-1.5">
+        <BetControls value={bet} onChange={setBet} disabled={playing} phoneHidden={playing} />
+        <Dock>{playing ? <>
+          <div className="grid grid-cols-2 gap-1.5 max-sm:w-full">
             <button onClick={() => guess('hi')} className="btn bg-ink-800 border border-ink-line hover:border-volt py-3 flex-col gap-0.5">
               <span className="flex items-center gap-1 text-sm"><ArrowUp size={16} className="text-volt" />{r === 1 ? 'Выше' : 'Выше / равно'}</span>
               <span className="text-xs text-ink-mute">{(hiP(r) * 100).toFixed(1)}% · {hm.toFixed(2)}x</span>
@@ -65,10 +66,10 @@ export default function HiLo() {
           </div>
           <button onClick={skip} className="btn-ghost py-2 text-sm"><SkipForward size={14} /> Пропустить карту</button>
           <button onClick={cashout} disabled={mult <= 1} className="btn-volt py-4 text-lg">Забрать {fmt(stake * mult)}</button>
-        </> : <button onClick={start} className="btn-volt py-4 text-lg">Играть</button>}
+        </> : <button onClick={start} className="btn-volt py-4 text-lg">Играть</button>}</Dock>
         <p className="text-xs text-ink-mute">Угадайте, будет следующая карта выше или ниже. Каждая угаданная карта умножает выигрыш. Туз младший, король старший.</p>
       </>}>
-      <div className="flex flex-col items-center justify-center min-h-[420px] gap-6">
+      <div className="flex flex-col items-center justify-center stage-min sm:min-h-[420px] gap-6 max-sm:gap-3">
         <div className="flex items-center gap-6 sm:gap-10">
           <div className="text-center hidden sm:block"><ArrowDown className="mx-auto text-ink-mute" /><div className="label mt-1">ниже</div><div className="font-extrabold text-zinc-300">{lm.toFixed(2)}x</div></div>
           <div key={flip} className="pop"><PlayingCard card={card} size="lg" glow={state === 'won'} /></div>

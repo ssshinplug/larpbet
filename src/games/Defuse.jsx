@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Bomb } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -78,16 +79,16 @@ export default function Defuse() {
           <div className="label mb-1.5">Опасных проводов: {b}</div>
           <input type="range" min="1" max={n - 1} value={b} disabled={playing} onChange={(e) => setB(Number(e.target.value))} className="w-full accent-[rgb(var(--volt))]" />
         </div>
-        {playing
+        <Dock>{playing
           ? <button onClick={cashout} disabled={!k} className="btn-volt py-4 text-lg">Забрать {fmt(stake * cur)}</button>
-          : <button onClick={start} className="btn-volt py-4 text-lg">Заложить бомбу</button>}
+          : <button onClick={start} className="btn-volt py-4 text-lg">Заложить бомбу</button>}</Dock>
         <div className="flex flex-wrap gap-1">
           {Array.from({ length: n - b }).map((_, i) => <span key={i} className={`chip ${i < k ? 'bg-volt text-ink-950' : 'bg-ink-800 text-ink-mute'}`}>{defuseMult(n, b, i + 1).toFixed(2)}x</span>)}
         </div>
         <p className="text-xs text-ink-mute">Режьте провода по одному. Безопасный провод повышает икс, опасный — взрыв. Через {TIME} секунд бомбу заберут сапёры, и выигрыш зафиксируется сам.</p>
       </>}>
-      <div className={`relative flex flex-col items-center justify-center min-h-[440px] ${state === 'boom' ? 'shake' : ''}`}>
-        <svg viewBox={`0 0 420 ${H + 20}`} className="w-full max-w-[560px]">
+      <div className={`relative flex flex-col items-center justify-center stage-min sm:min-h-[440px] ${state === 'boom' ? 'shake' : ''}`}>
+        <svg viewBox={`0 0 420 ${H + 20}`} className="w-full stage-w sm:max-w-[560px]">
           {/* C4 block */}
           <rect x="60" y="10" width="300" height={H} rx="10" fill="#57534e" stroke="#292524" strokeWidth="4" />
           {[0, 1, 2].map((i) => <rect key={i} x={72 + i * 96} y="20" width="84" height={H - 20} rx="6" fill="#a8a29e" stroke="#44403c" strokeWidth="2" />)}
@@ -123,7 +124,7 @@ export default function Defuse() {
           })}
         </svg>
         {state === 'boom' && <div className="absolute inset-0 pointer-events-none" style={{ animation: 'boomFlash .9s ease-out forwards', background: 'radial-gradient(circle, #fff 0%, #f97316 35%, transparent 70%)' }} />}
-        <div className="mt-3 text-2xl font-extrabold tabular-nums">
+        <div className="mt-3 max-sm:mt-1 text-2xl max-sm:text-lg text-center font-extrabold tabular-nums">
           {state === 'boom' ? <span className="text-loss">Взрыв! −{fmt(stake)}</span> : state === 'done' ? <span className="text-volt">Обезврежено · {cur.toFixed(2)}x · +{fmt(stake * cur)}</span> : playing ? <span>{cur.toFixed(2)}x</span> : <span className="text-ink-mute text-base">Выберите число проводов и опасных среди них</span>}
         </div>
         <style>{'@keyframes boomFlash{0%{opacity:0;transform:scale(.4)}15%{opacity:1}100%{opacity:0;transform:scale(1.6)}}'}</style>

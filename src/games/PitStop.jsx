@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Timer, Wrench } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -109,9 +110,9 @@ export default function PitStop() {
           ))}</div>
           <div className="text-xs text-ink-mute mt-1">{team.name}</div>
         </div>
-        {phase === 'aim'
-          ? <button onClick={() => stop()} className="btn-volt py-4 text-lg">СТОП! <span className="text-xs opacity-70">(пробел)</span></button>
-          : <button onClick={start} disabled={busy} className="btn-volt py-4 text-lg">{phase === 'arrive' ? 'Болид заезжает…' : 'Вызвать на пит-стоп'}</button>}
+        <Dock>{phase === 'aim'
+          ? <button onClick={() => stop()} className="btn-volt py-4 text-lg">СТОП! <span className="max-sm:hidden text-xs opacity-70">(пробел)</span></button>
+          : <button onClick={start} disabled={busy} className="btn-volt py-4 text-lg">{phase === 'arrive' ? 'Болид заезжает…' : 'Вызвать на пит-стоп'}</button>}</Dock>
         <div className="space-y-1">
           {PIT_TIERS.map((x) => (
             <div key={x.name} className={`flex justify-between text-xs rounded-lg px-2.5 py-1.5 ${res?.tier === x ? 'bg-volt text-ink-950 font-extrabold' : 'bg-ink-950 text-ink-mute'}`}>
@@ -121,13 +122,13 @@ export default function PitStop() {
         </div>
         <p className="text-xs text-ink-mute">Жмите, когда зелёная полоска в центре. Чем точнее и раньше, тем быстрее пит-стоп. Каждый лишний проход полоски добавляет 0.3 с.</p>
       </>}>
-      <div className="relative min-h-[420px] flex flex-col">
+      <div className="relative stage-min sm:min-h-[420px] flex flex-col">
         <div className="flex items-center justify-between text-sm mb-2">
           <span className="text-ink-mute font-bold">PIT LANE · BOX {team.name.toUpperCase()}</span>
           {best != null && <span className="chip bg-ink-800 text-zinc-300">Лучший: {best.toFixed(2)} с</span>}
         </div>
         {/* pit box */}
-        <div className="relative h-[220px] rounded-2xl overflow-hidden border border-ink-line" style={{ background: 'repeating-linear-gradient(90deg,#1a1a1f 0 60px,#17171b 60px 120px)' }}>
+        <div className="relative h-[clamp(130px,calc(var(--stage)-150px),220px)] sm:h-[220px] rounded-2xl overflow-hidden border border-ink-line" style={{ background: 'repeating-linear-gradient(90deg,#1a1a1f 0 60px,#17171b 60px 120px)' }}>
           <div className="absolute inset-x-0 top-6 h-[3px] bg-white/30" />
           <div className="absolute inset-x-0 bottom-6 h-[3px] bg-white/30" />
           <div className="absolute left-1/2 -translate-x-1/2 top-6 bottom-6 w-[46%] border-2 border-dashed rounded-lg" style={{ borderColor: team.color + '99' }} />
@@ -149,7 +150,7 @@ export default function PitStop() {
           )}
         </div>
         {/* timing indicator */}
-        <div className="mt-6">
+        <div className="mt-6 max-sm:mt-3">
           <div className="flex justify-between text-xs text-ink-mute font-bold mb-2"><span>РАНО</span><span className={phase === 'aim' ? 'text-volt animate-pulse' : ''}>{phase === 'aim' ? 'ЖМИ В ЦЕНТРЕ!' : 'ИНДИКАТОР'}</span><span>ПОЗДНО</span></div>
           <button onClick={() => stop()} disabled={phase !== 'aim'} className="relative block w-full h-14 rounded-xl bg-ink-950 border border-ink-line overflow-hidden disabled:cursor-default">
             <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 bg-white/10 border-x-2 border-white/70" style={{ width: `${ZONE * 100}%` }} />

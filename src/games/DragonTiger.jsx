@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useRef, useState } from 'react'
 import { Flame } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -47,9 +48,9 @@ export default function DragonTiger() {
   }
 
   const Side = ({ id, title, color }) => (
-    <div className={`flex-1 rounded-2xl border p-4 flex flex-col items-center gap-3 transition ${res === id ? 'border-volt win-glow' : res ? 'border-ink-line opacity-60' : 'border-ink-line'}`}
+    <div className={`flex-1 min-w-0 rounded-2xl border p-4 max-sm:px-1 max-sm:py-2 flex flex-col items-center gap-3 transition ${res === id ? 'border-volt win-glow' : res ? 'border-ink-line opacity-60' : 'border-ink-line'}`}
       style={{ background: `radial-gradient(ellipse at 50% 0%, ${color}33, transparent 70%)` }}>
-      <div className="text-2xl font-black tracking-wider" style={{ color }}>{title}</div>
+      <div className="text-2xl max-sm:text-lg font-black tracking-wider" style={{ color }}>{title}</div>
       <PlayingCard card={cards[id]} hidden={!open[id]} size="lg" glow={res === id} />
       <div className="label h-4">{open[id] && cards[id] ? `Номинал ${RANKS[cards[id].rank - 1]}` : ''}</div>
     </div>
@@ -67,21 +68,21 @@ export default function DragonTiger() {
             </button>
           ))}</div>
         </div>
-        <button onClick={deal} disabled={busy} className="btn-volt py-4 text-lg">Раздать</button>
+        <Dock><button onClick={deal} disabled={busy} className="btn-volt py-4 text-lg">Раздать</button></Dock>
         <p className="text-xs text-ink-mute">Открываются две карты, побеждает старшая (туз младший, король старший). При ничьей ставка на Дракона или Тигра возвращается наполовину.</p>
       </>}>
       <div className="flex flex-wrap gap-1 pb-3 min-h-[30px]">
         {hist.map((h, i) => <span key={i} className="h-5 w-5 rounded-full text-[9px] font-black grid place-items-center text-ink-950" style={{ background: ZONES.find((z) => z.id === h).color }}>{h === 'd' ? 'D' : h === 't' ? 'T' : '='}</span>)}
       </div>
-      <div className="flex gap-3 sm:gap-6 items-stretch min-h-[340px]">
+      <div className="flex gap-2 sm:gap-6 items-stretch sm:min-h-[340px]">
         <Side id="d" title="ДРАКОН" color="#ef4444" />
         <div className="self-center text-center">
-          <div className="text-3xl font-black text-ink-mute">VS</div>
+          <div className="text-3xl max-sm:text-xl font-black text-ink-mute">VS</div>
           <div className="label mt-1">ничья {ZONES[1].pay}x</div>
         </div>
         <Side id="t" title="ТИГР" color="#f59e0b" />
       </div>
-      {res && <div className="pop text-center mt-4 text-2xl font-extrabold">
+      {res && <div className="pop text-center mt-4 max-sm:mt-2 text-2xl max-sm:text-base font-extrabold">
         {res === 'tie' ? 'Ничья!' : res === 'd' ? 'Победил Дракон' : 'Победил Тигр'}
         <span className={`ml-2 ${res === zone ? 'text-volt' : res === 'tie' ? 'text-zinc-300' : 'text-loss'}`}>
           {res === zone ? `+${fmt(Number(bet) * ZONES.find((z) => z.id === zone).pay)}` : res === 'tie' ? `возврат ${fmt(Number(bet) / 2)}` : 'мимо'}

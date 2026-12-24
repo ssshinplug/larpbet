@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Wind } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -65,22 +66,22 @@ export default function Pump() {
     <GameLayout title="Pump" icon={Wind} badge="Originals"
       controls={<>
         <BetControls value={bet} onChange={setBet} disabled={live} />
-        {live
+        <Dock>{live
           ? <button key="hold" onPointerDown={down} onPointerUp={up} onPointerLeave={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}
               className={`btn py-6 text-lg select-none touch-none ${phase === 'hold' ? 'bg-volt-soft text-ink-950 scale-[.98]' : 'bg-volt text-ink-950 shadow-volt'}`}>
               {phase === 'hold' ? `Отпусти! ${fmt(g.current.stake * m)}` : 'Держи, чтобы качать'}
             </button>
-          : <button key="arm" onClick={arm} className="btn-volt py-4 text-lg">Новый шарик</button>}
+          : <button key="arm" onClick={arm} className="btn-volt py-4 text-lg">Новый шарик</button>}</Dock>
         <p className="text-xs text-ink-mute">Удерживайте кнопку — шарик надувается и икс растёт. Отпустили — забрали выигрыш. Передержали — шарик лопнул.</p>
       </>}>
       <div className="flex gap-1.5 overflow-x-auto pb-2 min-h-[30px]">
         {hist.map((h, i) => <span key={i} className={`chip shrink-0 ${h.win ? 'bg-volt/15 text-volt' : 'bg-loss/15 text-loss'}`}>{h.m.toFixed(2)}x</span>)}
       </div>
-      <div className="relative h-[440px] grid place-items-center overflow-hidden select-none">
+      <div className="relative stage-h sm:h-[440px] grid place-items-center overflow-hidden select-none">
         <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 45%, rgb(var(--volt) / .08), transparent 60%)' }} />
         {phase !== 'popped' ? (
           <div className="relative flex flex-col items-center" style={{ transform: `scale(${scale})`, transition: phase === 'hold' ? 'none' : 'transform .4s cubic-bezier(.2,1.6,.4,1)' }}>
-            <svg viewBox="0 0 200 260" className={`w-[320px] ${phase === 'hold' && size > 0.75 ? 'shake' : ''}`} style={{ animation: phase === 'hold' && size > 0.6 ? 'shake .25s infinite' : undefined }}>
+            <svg viewBox="0 0 200 260" className={`w-[min(320px,calc(var(--stage)*.72))] sm:w-[320px] ${phase === 'hold' && size > 0.75 ? 'shake' : ''}`} style={{ animation: phase === 'hold' && size > 0.6 ? 'shake .25s infinite' : undefined }}>
               <defs><radialGradient id="bal" cx=".35" cy=".3" r=".75"><stop offset="0" stopColor={`hsl(${hue} 100% 80%)`} /><stop offset=".6" stopColor={`hsl(${hue} 95% 55%)`} /><stop offset="1" stopColor={`hsl(${hue} 90% 30%)`} /></radialGradient></defs>
               <path d="M100 10 C 160 10 190 60 190 110 C 190 170 140 205 106 212 L100 212 L94 212 C 60 205 10 170 10 110 C 10 60 40 10 100 10Z" fill="url(#bal)" />
               <ellipse cx="65" cy="60" rx="18" ry="30" fill="#fff" opacity=".35" transform="rotate(25 65 60)" />
@@ -99,7 +100,7 @@ export default function Pump() {
           </div>
         )}
         {phase === 'cashed' && <div className="pop absolute top-4 right-4 card border-volt px-5 py-3 text-center"><div className="text-2xl font-extrabold text-volt">{m.toFixed(2)}x</div><div className="text-sm text-ink-mute">+{fmt(g.current.stake * m)}</div></div>}
-        {phase === 'idle' && <div className="absolute bottom-6 text-ink-mute text-sm">Нажмите «Новый шарик», затем удерживайте кнопку</div>}
+        {phase === 'idle' && <div className="absolute bottom-6 max-sm:bottom-1 max-sm:text-xs text-center text-ink-mute text-sm">Нажмите «Новый шарик», затем удерживайте кнопку</div>}
       </div>
     </GameLayout>
   )

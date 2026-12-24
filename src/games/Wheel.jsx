@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useMemo, useRef, useState } from 'react'
 import { Disc3 } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -85,14 +86,14 @@ export default function Wheel() {
           <div className="label mb-1.5">Секторы</div>
           <div className="grid grid-cols-4 gap-1.5">{SIZES.map((s) => <button key={s} disabled={busy} onClick={() => { setN(s); setHit(null) }} className={`btn py-2 text-sm ${n === s ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{s}</button>)}</div>
         </div>
-        <button onClick={spin} disabled={busy} className="btn-volt py-4 text-lg">Крутить</button>
+        <Dock><button onClick={spin} disabled={busy} className="btn-volt py-4 text-lg">Крутить</button></Dock>
         <div className="text-xs text-ink-mute">Максимум: <span className="text-volt font-bold">{max}x</span> · {fmt(Number(bet) * max)}. Возврат игроку 99%.</div>
       </>}>
       <div className="flex gap-1.5 overflow-x-auto pb-2 min-h-[30px]">
         {hist.map((m, i) => <span key={i} className="chip shrink-0 text-ink-950" style={{ background: colorOf(m, max) === '#2a2a31' ? '#3f3f46' : colorOf(m, max), color: m ? '#0b0b0d' : '#a1a1aa' }}>{m.toFixed(2)}x</span>)}
       </div>
-      <div className="flex flex-col items-center justify-center min-h-[380px] gap-5">
-        <div className="relative w-full max-w-[360px] aspect-square">
+      <div className="flex flex-col items-center justify-center sm:min-h-[380px] gap-5 max-sm:gap-3">
+        <div className="relative w-full stage-w sm:max-w-[360px] aspect-square">
           <svg viewBox="0 0 320 320" className="absolute inset-0 w-full h-full" style={{ transform: `rotate(${rot}deg)`, transition: busy ? `transform ${SPIN}ms cubic-bezier(.12,.7,.1,1)` : 'none' }}>
             <circle cx={C} cy={C} r={R + 6} fill="#0b0b0d" stroke="rgb(var(--ink-line))" strokeWidth="2" />
             {table.map((v, k) => <path key={k} d={arc(k)} fill={colorOf(v, max)} stroke="#0b0b0d" strokeWidth={n >= 50 ? 1 : 2} opacity={hit != null && hit !== k ? 0.35 : 1} />)}
@@ -111,7 +112,7 @@ export default function Wheel() {
         </div>
         <div className="flex flex-wrap justify-center gap-2 w-full">
           {legend.map(({ v, c }) => (
-            <div key={v} className="flex items-center gap-2 bg-ink-950 border border-ink-line rounded-xl px-3 py-2 text-sm" style={{ boxShadow: `inset 0 -3px 0 ${colorOf(v, max)}` }}>
+            <div key={v} className="flex items-center gap-2 bg-ink-950 border border-ink-line rounded-xl px-3 max-sm:px-2 py-2 max-sm:py-1.5 text-sm" style={{ boxShadow: `inset 0 -3px 0 ${colorOf(v, max)}` }}>
               <span className="font-extrabold">{v.toFixed(2)}x</span><span className="text-ink-mute text-xs">{((c / n) * 100).toFixed(0)}%</span>
             </div>
           ))}

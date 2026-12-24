@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Swords, Crown, Bot } from 'lucide-react'
 import CaseStrip from '../components/CaseStrip'
@@ -110,17 +111,17 @@ export default function CaseBattle() {
   const sell = (uids) => { const t = loot.items.filter((i) => uids.includes(i.uid)); const s = round2(t.reduce((a, i) => a + i.price, 0)); store.credit(s); setLoot((l) => ({ ...l, items: l.items.filter((i) => !uids.includes(i.uid)) })); toast({ type: 'win', title: `+${fmt(s)}`, msg: 'Продано' }) }
 
   return (
-    <div className="fade-up max-w-[1240px] mx-auto space-y-4">
+    <div className="fade-up max-w-[1240px] mx-auto space-y-4 max-sm:space-y-3">
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 rounded-xl bg-volt/10 text-volt grid place-items-center"><Swords size={18} /></div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Case Battle</h1>
+        <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight">Case Battle</h1>
         <span className="chip bg-volt text-ink-950">10 кейсов</span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      <div className="grid grid-cols-5 gap-2 max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:-mx-3 max-sm:px-3 max-sm:scroll-px-3 no-bar">
         {CASES.map((c) => (
           <button key={c.id} disabled={running} onClick={() => setSel(c)}
-            className={`rounded-2xl border p-2 text-left transition hover:-translate-y-0.5 disabled:opacity-50 ${sel.id === c.id ? 'border-volt bg-volt/5 shadow-volt' : 'border-ink-line bg-ink-900'}`}>
+            className={`rounded-2xl border p-2 max-sm:w-[118px] max-sm:shrink-0 max-sm:snap-start text-left transition hover:-translate-y-0.5 disabled:opacity-50 ${sel.id === c.id ? 'border-volt bg-volt/5 shadow-volt' : 'border-ink-line bg-ink-900'}`}>
             <CaseArt c={c} className="w-full h-16" />
             <div className="text-sm font-extrabold truncate">{c.name}</div>
             <div className="text-xs font-bold text-volt">{fmt(c.price)}</div>
@@ -128,9 +129,9 @@ export default function CaseBattle() {
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-[320px_minmax(0,1fr)] gap-4">
-        <div className="card p-4 space-y-4 h-fit">
-          <div className="flex items-center gap-3"><CaseArt c={sel} className="w-20 h-14" /><div><div className="font-extrabold">{sel.name}</div><div className="text-volt font-bold">{fmt(sel.price)}</div></div></div>
+      <div className="grid lg:grid-cols-[320px_minmax(0,1fr)] gap-4 max-sm:gap-3">
+        <div className="card p-4 max-sm:p-3 space-y-4 h-fit max-lg:order-2">
+          <div className="max-sm:hidden flex items-center gap-3"><CaseArt c={sel} className="w-20 h-14" /><div><div className="font-extrabold">{sel.name}</div><div className="text-volt font-bold">{fmt(sel.price)}</div></div></div>
           <div>
             <div className="label mb-1.5">Режим</div>
             <div className="grid grid-cols-2 gap-1.5">{MODES.map(([n, t]) => <button key={n} disabled={running} onClick={() => setBots(n)} className={`btn py-2 text-sm ${bots === n ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{t}</button>)}</div>
@@ -139,7 +140,7 @@ export default function CaseBattle() {
             <div className="label mb-1.5">Кейсов на игрока</div>
             <div className="grid grid-cols-5 gap-1.5">{[1, 2, 3, 4, 5].map((n) => <button key={n} disabled={running} onClick={() => setRounds(n)} className={`btn py-2 text-sm ${rounds === n ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{n}</button>)}</div>
           </div>
-          <button onClick={start} disabled={running} className="btn-volt w-full py-4 text-lg">{running ? `Открываем ${battle.rounds > 1 ? battle.rounds + ' кейса' : 'кейс'}…` : bots ? `Начать баттл · ${fmt(cost)}` : `Открыть · ${fmt(cost)}`}</button>
+          <Dock><button onClick={start} disabled={running} className="btn-volt w-full py-4 text-lg">{running ? `Открываем ${battle.rounds > 1 ? battle.rounds + ' кейса' : 'кейс'}…` : bots ? `Начать баттл · ${fmt(cost)}` : `Открыть · ${fmt(cost)}`}</button></Dock>
           <p className="text-xs text-ink-mute">В баттле побеждает тот, у кого дроп дороже. Победитель забирает предметы всех игроков.</p>
           <div>
             <div className="label mb-1.5">Содержимое и шансы</div>
@@ -155,8 +156,8 @@ export default function CaseBattle() {
           </div>
         </div>
 
-        <div className="card p-3 sm:p-4 space-y-3 min-h-[380px]">
-          {!battle && <div className="h-full min-h-[340px] grid place-items-center text-center text-ink-mute"><div><CaseArt c={sel} className="w-48 mx-auto" /><p className="mt-2">Выберите кейс и режим, затем начните.</p></div></div>}
+        <div className="card p-3 sm:p-4 space-y-3 sm:min-h-[380px] min-w-0">
+          {!battle && <div className="h-full min-h-[150px] sm:min-h-[340px] grid place-items-center text-center text-ink-mute"><div><CaseArt c={sel} className="w-48 max-sm:w-28 mx-auto" /><p className="mt-2">Выберите кейс и режим, затем начните.</p></div></div>}
           {battle?.players.map((p, i) => {
             const total = p.drops.reduce((a, d) => a + d.price, 0)
             const win = battle.done && battle.winnerIdx === i && battle.players.length > 1
@@ -182,14 +183,14 @@ export default function CaseBattle() {
             <div className="rounded-2xl border border-volt/50 bg-volt/5 p-3 fade-up">
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <span className="font-extrabold">Ваш дроп · {fmt(loot.items.reduce((a, i) => a + i.price, 0))}</span>
-                <button onClick={() => take(loot.items.map((i) => i.uid))} className="btn-volt px-3 py-1.5 text-sm ml-auto">Забрать всё</button>
-                <button onClick={() => sell(loot.items.map((i) => i.uid))} className="btn-ghost px-3 py-1.5 text-sm">Продать всё</button>
+                <button onClick={() => take(loot.items.map((i) => i.uid))} className="btn-volt px-3 py-1.5 max-sm:py-2.5 text-sm ml-auto">Забрать всё</button>
+                <button onClick={() => sell(loot.items.map((i) => i.uid))} className="btn-ghost px-3 py-1.5 max-sm:py-2.5 text-sm">Продать всё</button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
                 {loot.items.map((it) => (
                   <SkinCard key={it.uid} skin={it} footer={<div className="grid grid-cols-2 gap-1 mt-1.5">
-                    <button onClick={() => take([it.uid])} className="btn bg-volt text-ink-950 py-1 text-[11px]">Забрать</button>
-                    <button onClick={() => sell([it.uid])} className="btn-ghost py-1 text-[11px]">Продать</button></div>} />
+                    <button onClick={() => take([it.uid])} className="btn bg-volt text-ink-950 py-1 max-sm:py-2 text-[11px]">Забрать</button>
+                    <button onClick={() => sell([it.uid])} className="btn-ghost py-1 max-sm:py-2 text-[11px]">Продать</button></div>} />
                 ))}
               </div>
             </div>

@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Gauge } from 'lucide-react'
 import { accent } from '../lib/themes'
@@ -170,22 +171,22 @@ export default function DragRace() {
           </div>
         </div>
         <BetControls value={bet} onChange={setBet} disabled={busy} />
-        {phase === 'done'
+        <Dock>{phase === 'done'
           ? <button onClick={next} className="btn-volt py-4 text-lg">Новый заезд</button>
-          : <button onClick={start} disabled={busy} className="btn-volt py-4 text-lg">{busy ? 'Гонка идёт…' : `Старт · ${fmt(Number(bet) * odds[pick].odds)}`}</button>}
+          : <button onClick={start} disabled={busy} className="btn-volt py-4 text-lg">{busy ? 'Гонка идёт…' : `Старт · ${fmt(Number(bet) * odds[pick].odds)}`}</button>}</Dock>
         <p className="text-xs text-ink-mute">Пять болидов, одновременный старт, заезд 5–7 секунд. Коэффициенты меняются каждый заезд.</p>
       </>}>
       <div className="flex gap-1.5 overflow-x-auto pb-2 min-h-[30px] items-center">
         <span className="label shrink-0">Победители</span>
         {hist.map((w, i) => <span key={i} className="chip shrink-0 text-ink-950" style={{ background: CARS[w].color }}>{w + 1}</span>)}
       </div>
-      <div className="relative h-[360px] sm:h-[420px] rounded-xl overflow-hidden"><canvas ref={cv} className="absolute inset-0 w-full h-full" /></div>
+      <div className="relative stage-h sm:h-[420px] rounded-xl overflow-hidden"><canvas ref={cv} className="absolute inset-0 w-full h-full" /></div>
       {order && (
-        <div className="mt-3 grid grid-cols-5 gap-2 fade-up">
+        <div className="mt-3 grid grid-cols-5 gap-2 max-sm:gap-1 fade-up">
           {order.map((ci, pos) => (
-            <div key={ci} className={`rounded-xl p-2 text-center border ${pos === 0 ? 'border-volt bg-volt/10' : 'border-ink-line bg-ink-950'}`}>
+            <div key={ci} className={`rounded-xl p-2 max-sm:px-0.5 text-center border ${pos === 0 ? 'border-volt bg-volt/10' : 'border-ink-line bg-ink-950'}`}>
               <div className="text-xs text-ink-mute">P{pos + 1}</div>
-              <div className="text-sm font-extrabold truncate" style={{ color: CARS[ci].color }}>{CARS[ci].name}</div>
+              <div className="text-sm max-sm:text-[11px] font-extrabold truncate" style={{ color: CARS[ci].color }}>{CARS[ci].name}</div>
             </div>
           ))}
         </div>

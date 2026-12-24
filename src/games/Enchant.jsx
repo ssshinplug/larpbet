@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useMemo, useRef, useState } from 'react'
 import { WandSparkles } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -46,14 +47,14 @@ function Sword({ state }) {
   const rects = useMemo(() => SWORD.flatMap((row, y) => [...row].map((ch, x) => (PAL[ch] ? <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill={PAL[ch]} /> : null))), [])
   return (
     <div className={`relative ${state === 'good' ? 'ench-glint' : state === 'bad' ? 'ench-gloom' : ''}`}>
-      <svg viewBox="0 0 16 16" className="w-32 h-32 pixelated" shapeRendering="crispEdges">{rects}</svg>
+      <svg viewBox="0 0 16 16" className="w-32 h-32 max-sm:w-20 max-sm:h-20 pixelated" shapeRendering="crispEdges">{rects}</svg>
     </div>
   )
 }
 
 function Table({ active }) {
   return (
-    <svg viewBox="0 0 160 120" className="w-[300px] max-w-full" shapeRendering="crispEdges">
+    <svg viewBox="0 0 160 120" className="w-[300px] max-sm:w-[150px] max-w-full" shapeRendering="crispEdges">
       {/* obsidian base */}
       <rect x="20" y="58" width="120" height="58" fill="#1e1b2e" />
       {Array.from({ length: 30 }).map((_, i) => <rect key={i} x={20 + ((i * 37) % 116)} y={60 + ((i * 23) % 52)} width="4" height="4" fill={i % 3 ? '#2e2645' : '#3b2f5c'} />)}
@@ -113,7 +114,7 @@ export default function Enchant() {
             <button key={l} disabled={busy} onClick={() => { setLvl(l); setRes(null) }} className={`btn py-2.5 font-pixel text-lg ${lvl === l ? 'bg-[#80ff20] text-ink-950' : 'bg-ink-800 text-[#80ff20]'}`}>{l}</button>
           ))}</div>
         </div>
-        <button onClick={go} disabled={busy} className="btn-volt py-4 text-lg">{busy ? 'Зачаровываем…' : 'Зачаровать'}</button>
+        <Dock><button onClick={go} disabled={busy} className="btn-volt py-4 text-lg">{busy ? 'Зачаровываем…' : 'Зачаровать'}</button></Dock>
         <div className="space-y-1">
           <div className="label">Что может выпасть · возврат {(ev * 100).toFixed(0)}%</div>
           {table.map((r) => (
@@ -125,7 +126,7 @@ export default function Enchant() {
           ))}
         </div>
       </>}>
-      <div className="relative min-h-[460px] rounded-2xl overflow-hidden flex flex-col items-center justify-center gap-4 p-4" style={{ background: 'radial-gradient(ellipse at 50% 40%, #2e1065 0%, #0b0b0d 70%)' }}>
+      <div className="relative stage-min sm:min-h-[460px] rounded-2xl overflow-hidden flex flex-col items-center justify-center gap-4 p-4 max-sm:gap-2 max-sm:p-2" style={{ background: 'radial-gradient(ellipse at 50% 40%, #2e1065 0%, #0b0b0d 70%)' }}>
         {/* bookshelves */}
         {[0, 1].map((side) => (
           <div key={side} className={`absolute top-6 ${side ? 'right-4' : 'left-4'} hidden sm:grid gap-1`}>
@@ -142,7 +143,7 @@ export default function Enchant() {
             const lv = [Math.max(1, Math.round(lvl / 3)), Math.max(1, Math.round((lvl * 2) / 3)), lvl][i]
             const sel = i === 2
             return (
-              <div key={i} className={`flex items-center gap-2 h-9 px-2 border-2 ${sel ? 'bg-[#6d5a8c] border-[#b9a6ff]' : 'bg-[#8b8b8b] border-[#555] opacity-60'}`}>
+              <div key={i} className={`flex items-center gap-2 h-9 max-sm:h-7 px-2 border-2 ${sel ? 'bg-[#6d5a8c] border-[#b9a6ff]' : 'bg-[#8b8b8b] border-[#555] opacity-60'}`}>
                 <span className="text-[#3f2d1f] text-xs w-6 text-center">{i + 1}</span>
                 <span className="flex-1 truncate text-sm text-[#d6cfe8] tracking-wider">{res && sel ? res.name : g}</span>
                 <span className="text-[#80ff20] text-sm drop-shadow-[1px_1px_0_#1a3a06]">{lv}</span>

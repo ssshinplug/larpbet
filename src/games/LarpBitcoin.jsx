@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Share2, X, Copy, Activity } from 'lucide-react'
 import { useStore, useToast } from '../store'
@@ -55,10 +56,11 @@ export default function LarpBitcoin() {
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = W * dpr; c.height = H * dpr }
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H)
     const f = feed.current
-    const cs = [...f.candles.slice(-(VISIBLE - 1)), f.cur || { o: f.m, h: f.m, l: f.m, c: f.m, v: 0 }]
+    const N = W < 560 ? 48 : VISIBLE // fewer, wider candles on phones
+    const cs = [...f.candles.slice(-(N - 1)), f.cur || { o: f.m, h: f.m, l: f.m, c: f.m, v: 0 }]
     let lo = Math.min(...cs.map((k) => k.l)), hi = Math.max(...cs.map((k) => k.h))
     const padv = (hi - lo) * 0.08 || 1; lo -= padv; hi += padv
-    const R = 72, cw = (W - R) / VISIBLE
+    const R = W < 560 ? 58 : 72, cw = (W - R) / N
     const Y = (v) => 10 + (1 - (v - lo) / (hi - lo)) * (H - 30)
     x.font = '600 11px ui-monospace, Menlo, monospace'; x.textBaseline = 'middle'
     for (let i = 0; i <= 5; i++) {
@@ -84,7 +86,7 @@ export default function LarpBitcoin() {
     }
     const y = Y(f.m), up = f.m >= (f.cur?.o ?? f.m)
     x.strokeStyle = up ? UP : DN; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(0, y); x.lineTo(W - R, y); x.stroke(); x.setLineDash([])
-    x.fillStyle = up ? UP : DN; x.fillRect(W - R + 2, y - 10, R - 4, 20); x.fillStyle = '#04110b'; x.fillText(f.m.toFixed(1), W - R + 8, y)
+    x.fillStyle = up ? UP : DN; x.fillRect(W - R + 2, y - 10, R - 4, 20); x.fillStyle = '#04110b'; x.fillText(f.m.toFixed(W < 560 ? 0 : 1), W - R + 8, y)
   }
 
   useEffect(() => {
@@ -136,41 +138,41 @@ export default function LarpBitcoin() {
       <style>{'@keyframes axload{from{width:0}to{width:100%}}'}</style>
 
       <div className={`space-y-3 transition-all duration-700 ${boot ? 'opacity-0 scale-[.98]' : 'opacity-100'}`}>
-        <div className={`${panel} px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2`}>
-          <div className="flex items-center gap-2"><BtcMark size={26} /><span className="font-mono font-bold tracking-wider text-[#5eead4]">LARP BITCOIN</span></div>
-          <div className="flex items-center gap-2"><span className="h-6 w-6 rounded-full bg-[#F7931A] text-black grid place-items-center text-xs font-black">₿</span><span className="font-bold">BTC / USD</span><span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1c2430] text-[#8b97a7]">DEMO · procedural</span></div>
-          <div className={`font-mono text-2xl font-bold tabular-nums ${chg >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]'}`}>{usd(price)}</div>
+        <div className={`${panel} px-4 py-3 max-sm:px-3 max-sm:py-2 flex flex-wrap items-center gap-x-6 max-sm:gap-x-4 gap-y-2 max-sm:gap-y-1`}>
+          <div className="max-sm:hidden flex items-center gap-2"><BtcMark size={26} /><span className="font-mono font-bold tracking-wider text-[#5eead4]">LARP BITCOIN</span></div>
+          <div className="flex items-center gap-2"><span className="h-6 w-6 rounded-full bg-[#F7931A] text-black grid place-items-center text-xs font-black">₿</span><span className="font-bold">BTC / USD</span><span className="max-sm:hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1c2430] text-[#8b97a7]">DEMO · procedural</span></div>
+          <div className={`font-mono text-2xl max-sm:text-xl max-sm:ml-auto font-bold tabular-nums ${chg >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]'}`}>{usd(price)}</div>
           <Stat k="Изм." v={pct(chg)} c={chg >= 0 ? UP : DN} />
           <Stat k="High" v={usd(hi)} /><Stat k="Low" v={usd(lo)} />
-          <div className="ml-auto flex items-center gap-1.5 text-xs font-mono text-[#5eead4]"><Activity size={14} /> live</div>
+          <div className="max-sm:hidden ml-auto flex items-center gap-1.5 text-xs font-mono text-[#5eead4]"><Activity size={14} /> live</div>
         </div>
 
         <div className="grid xl:grid-cols-[minmax(0,1fr)_320px] gap-3">
-          <div className={`${panel} p-2`}><div className="relative h-[380px] sm:h-[460px]"><canvas ref={cv} className="absolute inset-0 w-full h-full" /></div></div>
+          <div className={`${panel} p-2`}><div className="relative h-[clamp(240px,calc(100dvh-436px),460px)] sm:h-[460px]"><canvas ref={cv} className="absolute inset-0 w-full h-full" /></div></div>
 
-          <div className={`${panel} p-4 space-y-4 h-fit`}>
-            <div className="grid grid-cols-2 gap-1 p-1 bg-[#07090d] rounded-lg">
+          <div className={`${panel} p-4 max-sm:p-3 space-y-4 max-sm:space-y-3 h-fit`}>
+            <Dock slot="bet"><div className="grid grid-cols-2 gap-1 p-1 max-sm:p-0.5 bg-[#07090d] rounded-lg">
               <button onClick={() => setSide(1)} className={`btn py-2 text-sm ${side > 0 ? 'bg-[#16C784] text-black' : 'text-[#8b97a7]'}`}>Buy / Long</button>
               <button onClick={() => setSide(-1)} className={`btn py-2 text-sm ${side < 0 ? 'bg-[#EA3943] text-white' : 'text-[#8b97a7]'}`}>Sell / Short</button>
-            </div>
-            <div>
-              <div className="flex justify-between text-xs mb-1.5"><span className="text-[#8b97a7]">Сумма, {curSym()}</span><span className="text-[#8b97a7]">Баланс <b className="text-white font-mono">{money(store.usd)}</b></span></div>
-              <input type="number" min="0" step="0.1" value={amt} onChange={(e) => setAmt(e.target.value)} className="w-full bg-[#07090d] border border-[#1c2430] rounded-lg px-3 py-2.5 font-mono text-base outline-none focus:border-[#5eead4]" />
-              <div className="grid grid-cols-3 gap-1.5 mt-2">{[0.25, 0.5, 1].map((k) => <button key={k} onClick={() => setAmt(Math.floor(toDisp(store.usd) * k * 100) / 100)} className="btn py-1.5 text-xs bg-[#1c2430] text-[#d7dde6] hover:bg-[#263142]">{k * 100}%</button>)}</div>
-            </div>
+            </div></Dock>
+            <Dock slot="bet"><div className="max-sm:flex max-sm:gap-1.5">
+              <div className="max-sm:hidden flex justify-between text-xs mb-1.5"><span className="text-[#8b97a7]">Сумма, {curSym()}</span><span className="text-[#8b97a7]">Баланс <b className="text-white font-mono">{money(store.usd)}</b></span></div>
+              <input type="number" inputMode="decimal" aria-label="Сумма" min="0" step="0.1" value={amt} onChange={(e) => setAmt(e.target.value)} className="w-full max-sm:flex-1 max-sm:min-w-0 bg-[#07090d] border border-[#1c2430] rounded-lg px-3 py-2.5 font-mono text-base outline-none focus:border-[#5eead4]" />
+              <div className="grid grid-cols-3 gap-1.5 sm:mt-2">{[0.25, 0.5, 1].map((k) => <button key={k} onClick={() => setAmt(Math.floor(toDisp(store.usd) * k * 100) / 100)} className="btn py-1.5 max-sm:px-2 text-xs bg-[#1c2430] text-[#d7dde6] hover:bg-[#263142]">{k * 100}%</button>)}</div>
+            </div></Dock>
             <div>
               <div className="text-xs text-[#8b97a7] mb-1.5">Плечо</div>
-              <div className="grid grid-cols-4 gap-1.5">{[1, 5, 10, 25].map((l) => <button key={l} onClick={() => setLev(l)} className={`btn py-1.5 text-xs ${lev === l ? 'bg-[#5eead4] text-black' : 'bg-[#1c2430] text-[#d7dde6]'}`}>{l}x</button>)}</div>
+              <div className="grid grid-cols-4 gap-1.5">{[1, 5, 10, 25].map((l) => <button key={l} onClick={() => setLev(l)} className={`btn py-1.5 max-sm:py-2.5 text-xs ${lev === l ? 'bg-[#5eead4] text-black' : 'bg-[#1c2430] text-[#d7dde6]'}`}>{l}x</button>)}</div>
             </div>
-            <button onClick={open} className={`btn w-full py-3.5 text-base ${side > 0 ? 'bg-[#16C784] text-black hover:brightness-110' : 'bg-[#EA3943] text-white hover:brightness-110'}`}>{side > 0 ? 'Buy / Long' : 'Sell / Short'} {lev}x</button>
+            <Dock><button onClick={open} className={`btn w-full py-3.5 max-sm:py-3 text-base ${side > 0 ? 'bg-[#16C784] text-black hover:brightness-110' : 'bg-[#EA3943] text-white hover:brightness-110'}`}>{side > 0 ? 'Buy / Long' : 'Sell / Short'} {lev}x</button></Dock>
             <p className="text-[11px] text-[#5b6573] leading-relaxed">Покупка за обычный баланс казино (SOL можно обменять в профиле). Цена BTC выдумана и генерируется на лету. При выходе из терминала позиции закрываются по рынку.</p>
           </div>
         </div>
 
         <div className="grid lg:grid-cols-[320px_minmax(0,1fr)] gap-3">
-          <div className={`${panel} p-4`}>
+          <div className={`${panel} p-4 max-sm:order-2`}>
             <div className="flex items-center justify-between mb-3"><span className="text-xs text-[#8b97a7]">P&L сессии</span>
-              <button onClick={() => setShare({ title: 'Сессия', pnl: total, pct: bought ? total / bought : 0, side: null })} className="btn text-xs px-2 py-1 bg-[#1c2430] hover:bg-[#263142]"><Share2 size={12} /> Поделиться</button></div>
+              <button onClick={() => setShare({ title: 'Сессия', pnl: total, pct: bought ? total / bought : 0, side: null })} className="btn text-xs px-2 py-1 max-sm:px-3 max-sm:py-2 bg-[#1c2430] hover:bg-[#263142]"><Share2 size={12} /> Поделиться</button></div>
             <div className={`font-mono text-3xl font-bold ${total >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]'}`}>{signed(total)}</div>
             <div className="grid grid-cols-2 gap-2 mt-4 font-mono text-sm">
               <Cell k="Bought" v={money(bought)} /><Cell k="Sold" v={money(closed.sold)} />
@@ -181,9 +183,28 @@ export default function LarpBitcoin() {
           <div className={`${panel} overflow-hidden`}>
             <div className="px-4 py-2.5 border-b border-[#1c2430] flex items-center text-xs text-[#8b97a7]">
               Позиции <span className="ml-2 px-1.5 rounded bg-[#1c2430] text-white">{pos.length}</span>
-              {pos.length > 0 && <button onClick={() => pos.forEach((p) => closePos(p))} className="ml-auto btn px-2 py-1 bg-[#1c2430] hover:bg-[#263142] text-white">Закрыть все</button>}
+              {pos.length > 0 && <button onClick={() => pos.forEach((p) => closePos(p))} className="ml-auto btn px-2 py-1 max-sm:px-3 max-sm:py-2 bg-[#1c2430] hover:bg-[#263142] text-white">Закрыть все</button>}
             </div>
-            <div className="overflow-x-auto">
+            <div className="sm:hidden divide-y divide-[#1c2430]">
+              {pos.length === 0 && <div className="px-3 py-4 text-sm text-[#5b6573]">Нет открытых позиций.</div>}
+              {pos.map((p) => {
+                const v = value(p, price), pnl = v - p.margin
+                return (
+                  <div key={p.id} className="p-3 font-mono text-sm">
+                    <div className="flex items-center gap-2">
+                      <span className={`px-1.5 py-0.5 rounded text-xs font-bold ${p.side > 0 ? 'bg-[#16C784]/15 text-[#16C784]' : 'bg-[#EA3943]/15 text-[#EA3943]'}`}>{p.side > 0 ? 'LONG' : 'SHORT'} {p.lev}x</span>
+                      <span className="ml-auto font-bold" style={{ color: pnl >= 0 ? UP : DN }}>{signed(pnl)} <span className="text-xs">({pct(pnl / p.margin)})</span></span>
+                    </div>
+                    <div className="flex items-end gap-2 mt-2">
+                      <div className="flex-1 min-w-0 text-xs text-[#8b97a7]"><div className="truncate">Вход {p.entry.toFixed(1)}</div><div>{money(p.margin)} → <span className="text-white">{money(v)}</span></div></div>
+                      <button aria-label="Поделиться" onClick={() => setShare({ title: 'Позиция', pnl, pct: pnl / p.margin, side: p.side, lev: p.lev, entry: p.entry, mark: price })} className="btn h-10 w-10 bg-[#1c2430]"><Share2 size={14} /></button>
+                      <button onClick={() => closePos(p)} className="btn h-10 px-4 bg-white text-black text-sm">Закрыть</button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="overflow-x-auto max-sm:hidden">
               <table className="w-full text-sm font-mono">
                 <thead className="text-[11px] text-[#5b6573]"><tr>{['Сторона', 'Bought', 'Вход', 'Holding', 'PnL', ''].map((h) => <th key={h} className="text-left font-medium px-4 py-2">{h}</th>)}</tr></thead>
                 <tbody>
@@ -235,7 +256,7 @@ function ShareCard({ s, nick, avatar, onClose }) {
           <div className="absolute -right-10 -bottom-10 opacity-10"><BtcMark size={220} /></div>
           <div className="flex items-center gap-2"><BtcMark size={24} /><span className="font-mono text-sm tracking-widest text-[#5eead4]">LARP BITCOIN</span></div>
           <div className="mt-6 flex items-center gap-2 text-sm"><span className="h-5 w-5 rounded-full bg-[#F7931A] text-black grid place-items-center text-[10px] font-black">₿</span> BTC / USD {s.side && <span className={`px-1.5 rounded text-xs font-bold ${s.side > 0 ? 'bg-[#16C784] text-black' : 'bg-[#EA3943]'}`}>{s.side > 0 ? 'LONG' : 'SHORT'} {s.lev}x</span>}</div>
-          <div className="mt-3 font-mono text-6xl font-bold" style={{ color: up ? UP : DN }}>{pct(s.pct)}</div>
+          <div className="mt-3 font-mono text-6xl max-sm:text-5xl font-bold" style={{ color: up ? UP : DN }}>{pct(s.pct)}</div>
           <div className="font-mono text-xl mt-1">{signed(s.pnl)}</div>
           {s.entry && <div className="grid grid-cols-2 gap-3 mt-5 font-mono text-sm"><div><div className="text-[#5b6573] text-xs">Вход</div>{usd(s.entry)}</div><div><div className="text-[#5b6573] text-xs">Марк</div>{usd(s.mark)}</div></div>}
           <div className="mt-6 pt-4 border-t border-white/10 flex items-center gap-2 text-sm"><Avatar src={avatar} size={26} /><b>{nick}</b><span className="ml-auto text-xs text-[#5b6573]">демо · не финансовый совет</span></div>
