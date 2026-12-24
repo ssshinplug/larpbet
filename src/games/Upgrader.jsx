@@ -117,12 +117,15 @@ export default function Upgrader() {
   const [res, setRes] = useState(null)
   const [frozen, setFrozen] = useState(null)
   const rotRef = useRef(0)
+  const spinning = useRef(false)
+  const thaw = useRef(null)
 
   const items = store.inventory.filter((i) => picked.includes(i.uid))
   const liveInput = round2(items.reduce((a, i) => a + i.price, 0) + (Number(cash) || 0))
   const liveChance = target && liveInput > 0 && target.price > liveInput ? clamp((liveInput / target.price) * EDGE, 0, MAX) : 0
   const input = frozen ? frozen.input : liveInput
   const chance = frozen ? frozen.chance : liveChance
+  const canGo = !!target && liveInput > 0 && target.price > liveInput && !busy
   const mult = target && input ? target.price / input : 0
 
   const targets = useMemo(() => {
@@ -135,7 +138,7 @@ export default function Upgrader() {
   const span = chance * 360
   const zStart = zone === 'top' ? -span / 2 : 180 - span / 2
 
-  const reset = () => { setFrozen(null); setRes(null) }
+  const reset = () => { clearTimeout(thaw.current); setFrozen(null); setRes(null) }
   const toggle = (uid) => { if (busy) return; reset(); setPicked((p) => (p.includes(uid) ? p.filter((x) => x !== uid) : [...p, uid])) }
   const pickMult = (m) => {
     if (busy || !liveInput) return
@@ -145,10 +148,14 @@ export default function Upgrader() {
   }
 
   const go = () => {
-    if (!target || !input || busy || target.price <= input) return
+    // stake only what is selected right now: `input` may still show the previous, already lost bet
+    const input = liveInput, chance = liveChance
+    if (!canGo || spinning.current) return
     const c = Number(cash) || 0
     if (c > 0 && !store.placeBet(c)) return toast({ type: 'loss', title: 'Недостаточно средств' })
     if (picked.length) store.removeItems(picked)
+    spinning.current = true
+    clearTimeout(thaw.current)
     setFrozen({ input, chance })
     const win = rand() < chance
     const inside = zStart + 2 + rand() * Math.max(0, span - 4)
@@ -166,14 +173,15 @@ export default function Upgrader() {
     }
     setBusy(true); setRes(null); setDur(D); setRot(target360)
     setTimeout(() => {
+      spinning.current = false
       setBusy(false); setRes(win ? 'win' : 'lose')
       if (sound) win ? [660, 880, 1320].forEach((f, i) => beep(f, i * 0.09, 0.14, 0.05, 'triangle')) : beep(160, 0, 0.3, 0.06, 'sawtooth')
       if (win) store.addItems([{ ...target, uid: newUid() }])
       store.record({ game: 'Upgrader', bet: input, mult: win ? target.price / input : 0, payout: win ? target.price : 0, currency: 'usd' })
       toast(win ? { type: 'win', title: `Апгрейд удался! ${target.name}`, msg: `${fmt(target.price)} в инвентаре` } : { type: 'loss', title: 'Апгрейд не удался', msg: `−${fmt(input)}` })
       setPicked([]); setCash(0)
+      thaw.current = setTimeout(() => setFrozen(null), 2350) // keep the result on the ring for a moment
     }, D * 1000 + 150)
-    setTimeout(() => setFrozen(null), D * 1000 + 2500)
   }
 
   const arcColor = res === 'lose' ? '#ef4444' : null
@@ -265,7 +273,7 @@ export default function Upgrader() {
       </div>
 
       <div className="flex justify-center">
-        <button onClick={go} disabled={busy || !target || !input} className="btn-volt w-full max-w-[340px] py-4 text-lg">
+        <button onClick={go} disabled={!canGo} className="btn-volt w-full max-w-[340px] py-4 text-lg">
           <svg viewBox="0 0 32 32" className="w-5 h-5"><path d="M4 18 L16 8 L28 18 L28 24 L16 14 L4 24 Z M4 10 L16 0 L28 10 L28 14 L16 5 L4 14 Z" fill="currentColor" /></svg>
           {busy ? 'Крутим…' : 'Улучшить'}
         </button>

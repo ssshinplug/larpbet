@@ -1,6 +1,6 @@
 // Game registry. Phase 2 entries are already declared with `soon: true`:
 // to ship one, add its component and drop the flag — sidebar, lobby and routing pick it up.
-import { Coins, Grid3x3, Ticket, Footprints, Wind, ArrowUpDown, CupSoda, Trophy, Plane, WandSparkles, FileStack, Rocket, Bomb, Triangle, Dices, CircleDot, Pickaxe, Swords, TrendingUp, Flag, Gauge, LineChart, Flame, Target, Castle, Disc3, Timer, Goal } from 'lucide-react'
+import { Coins, Grid3x3, Ticket, Wind, ArrowUpDown, Trophy, Plane, WandSparkles, FileStack, Rocket, Bomb, Triangle, Dices, CircleDot, Pickaxe, Swords, TrendingUp, Flag, Gauge, LineChart, Flame, Target, Castle, Disc3, Timer, Goal } from 'lucide-react'
 import Crash from './Crash'
 import Mines from './Mines'
 import Plinko from './Plinko'
@@ -22,10 +22,8 @@ import Coinflip from './Coinflip'
 import Keno from './Keno'
 import DragonTiger from './DragonTiger'
 import Scratch from './Scratch'
-import ChickenRoad from './ChickenRoad'
 import Pump from './Pump'
 import HiLo from './HiLo'
-import Cups from './Cups'
 import Jackpot from './Jackpot'
 import AviaMasters from './AviaMasters'
 import Enchant from './Enchant'
@@ -45,10 +43,8 @@ export const GAMES = [
   { id: 'keno', name: 'Keno', group: 'originals', icon: Grid3x3, component: Keno, tag: '40 чисел · 10 шаров' },
   { id: 'dragon-tiger', name: 'Dragon Tiger', group: 'originals', icon: Flame, component: DragonTiger, tag: 'Две карты · ничья 12x' },
   { id: 'scratch', name: 'Скретч-карты', group: 'originals', icon: Ticket, component: Scratch, tag: '3 одинаковых · до 50x' },
-  { id: 'chicken', name: 'Chicken Road', group: 'originals', icon: Footprints, component: ChickenRoad, tag: 'Перейди трассу' },
   { id: 'pump', name: 'Pump', group: 'originals', icon: Wind, component: Pump, tag: 'Надуй шарик' },
   { id: 'hilo', name: 'Hi-Lo', group: 'originals', icon: ArrowUpDown, component: HiLo, tag: 'Выше или ниже' },
-  { id: 'cups', name: 'Напёрстки', group: 'originals', icon: CupSoda, component: Cups, tag: '3 стаканчика · 2.91x' },
   { id: 'jackpot', name: 'Джекпот', group: 'originals', icon: Trophy, component: Jackpot, tag: 'Общий банк с ботами' },
   { id: 'avia', name: 'Avia Masters', group: 'featured', icon: Plane, component: AviaMasters, tag: 'Самолётик · авианосец' },
   { id: 'roulette', name: 'Рулетка', group: 'featured', icon: CircleDot, component: Roulette, tag: 'Red · Black · Green' },

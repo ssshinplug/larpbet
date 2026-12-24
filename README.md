@@ -17,4 +17,4 @@ npm run build    # готовая сборка в dist/
   новые игры добавляются одной записью в GAMES
 - `src/games/` — Crash, Mines, Plinko, Dice, Roulette, MineSlot (Block Fortune) + `slotLogic.js`, `sprites.js`
 - Этап 2: `CaseBattle`, `Upgrader`, `DragRace`, `F1`, `Axiom` + `src/lib/skins.js` (скины и 10 кейсов) и `src/lib/f1data.js` (трассы, пилоты, симуляция)
-- Правки: валюта (`src/lib/format.js`, курсы там же), темы (`src/lib/themes.js`), иконки скинов (`src/components/SkinArt.jsx`), мемкойн $GTA6 (`src/games/Axiom.jsx`), BTC-терминал (`src/games/LarpBitcoin.jsx`)
+- Правки: валюта (`src/lib/format.js`, курсы там же), темы (`src/lib/themes.js`), иконки скинов (`src/components/SkinArt.jsx`), мемкойн $GTA6 (`src/games/Axiom.jsx`), BTC-терминал (`src/games/LarpBitcoin.jsx`), общий генератор цен для графиков (`src/lib/market.js`)

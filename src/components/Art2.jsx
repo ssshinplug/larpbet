@@ -35,14 +35,6 @@ export const ScratchArt = () => (
     <text x="78" y="106" fontSize="16" fill={Y}>★</text><text x="108" y="106" fontSize="16" fill={Y}>★</text>
   </S>
 )
-export const ChickenArt = () => (
-  <S><Bg id="a-ch" />
-    {[0, 1, 2, 3].map((i) => <rect key={i} x={30 + i * 36} y="14" width="34" height="122" fill="#1c1c21" />)}
-    {[0, 1, 2].map((i) => <line key={i} x1={64 + i * 36} x2={64 + i * 36} y1="14" y2="136" stroke="#52525b" strokeWidth="2" strokeDasharray="8 6" />)}
-    {[0, 1, 2, 3].map((i) => <g key={i}><circle cx={47 + i * 36} cy="75" r="13" fill={i < 2 ? Y : '#0b0b0d'} fillOpacity={i < 2 ? 0.25 : 0.8} stroke={i < 2 ? Y : '#52525b'} strokeWidth="2" /><text x={47 + i * 36} y="79" textAnchor="middle" fontSize="8" fontWeight="800" fill="#fff" fontFamily="Manrope">{['1.1', '1.3', '1.5', '1.8'][i]}x</text></g>)}
-    <rect x="106" y="22" width="14" height="26" rx="3" fill="#ef4444" />
-  </S>
-)
 export const PumpArt = () => (
   <S><Bg id="a-pu" c="#f97316" />
     <path d="M100 16 C 136 16 150 46 150 70 C 150 98 124 114 104 118 L96 118 C 76 114 50 98 50 70 C 50 46 64 16 100 16Z" fill="#f97316" />
@@ -55,12 +47,6 @@ export const HiLoArt = () => (
   <S><Bg id="a-hl" />
     <rect x="74" y="28" width="52" height="76" rx="6" fill="#f4f4f5" stroke={Y} strokeWidth="3" /><text x="100" y="78" textAnchor="middle" fontSize="30" fontWeight="900" fill="#dc2626" fontFamily="Manrope">8</text>
     <path d="M150 56 l12 -16 l12 16Z" fill={Y} /><path d="M26 76 l12 16 l12 -16Z" fill="#fff" opacity=".5" />
-  </S>
-)
-export const CupsArt = () => (
-  <S><Bg id="a-cu" c="#22c55e" />
-    {[40, 100, 160].map((x, i) => <g key={x} transform={`translate(${x} ${i === 1 ? 44 : 64})`}><path d="M-22 50 L-14 -6 Q0 -12 14 -6 L22 50Z" fill="#dc2626" stroke="#450a0a" strokeWidth="2" /><rect x="-22" y="38" width="44" height="6" fill={Y} /></g>)}
-    <circle cx="100" cy="122" r="9" fill={Y} />
   </S>
 )
 export const JackpotArt = () => {

@@ -2,11 +2,11 @@ import { ArrowRight, Lock, Sparkles, Zap, Plane } from 'lucide-react'
 import { GAMES } from '../games/registry'
 import { CrashArt, MinesArt, PlinkoArt, DiceArt, RouletteArt, BattleArt, UpgradeArt, DragArt, F1Art, AxiomArt, GtaArt, LimboArt, TowerArt, WheelArt, PitStopArt, PenaltyArt } from './Art'
 import { SlotArt } from '../games/MineSlot'
-import { CoinflipArt, KenoArt, DragonTigerArt, ScratchArt, ChickenArt, PumpArt, HiLoArt, CupsArt, JackpotArt, AviaArt, EnchantArt, ContractArt, DefuseArt } from './Art2'
+import { CoinflipArt, KenoArt, DragonTigerArt, ScratchArt, PumpArt, HiLoArt, JackpotArt, AviaArt, EnchantArt, ContractArt, DefuseArt } from './Art2'
 import { useStore } from '../store'
 import { fmt } from '../lib/format'
 
-const ART = { crash: CrashArt, mines: MinesArt, plinko: PlinkoArt, dice: DiceArt, roulette: RouletteArt, mineslot: SlotArt, 'case-battle': BattleArt, upgrader: UpgradeArt, drag: DragArt, f1: F1Art, axiom: GtaArt, bitcoin: AxiomArt, limbo: LimboArt, tower: TowerArt, wheel: WheelArt, pitstop: PitStopArt, penalty: PenaltyArt, coinflip: CoinflipArt, keno: KenoArt, 'dragon-tiger': DragonTigerArt, scratch: ScratchArt, chicken: ChickenArt, pump: PumpArt, hilo: HiLoArt, cups: CupsArt, jackpot: JackpotArt, avia: AviaArt, enchant: EnchantArt, contracts: ContractArt, defuse: DefuseArt }
+const ART = { crash: CrashArt, mines: MinesArt, plinko: PlinkoArt, dice: DiceArt, roulette: RouletteArt, mineslot: SlotArt, 'case-battle': BattleArt, upgrader: UpgradeArt, drag: DragArt, f1: F1Art, axiom: GtaArt, bitcoin: AxiomArt, limbo: LimboArt, tower: TowerArt, wheel: WheelArt, pitstop: PitStopArt, penalty: PenaltyArt, coinflip: CoinflipArt, keno: KenoArt, 'dragon-tiger': DragonTigerArt, scratch: ScratchArt, pump: PumpArt, hilo: HiLoArt, jackpot: JackpotArt, avia: AviaArt, enchant: EnchantArt, contracts: ContractArt, defuse: DefuseArt }
 
 function GameCard({ g, go, big }) {
   const A = ART[g.id]
