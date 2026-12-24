@@ -16,8 +16,9 @@ export const gauss = () => Math.sqrt(-2 * Math.log(rand() || 1e-9)) * Math.cos(2
  * start       price at "now"; the generated history leads exactly to it
  * sigma       typical log-move per tick
  * history     candles to pre-generate, keep = max candles held
+ * saved       result of snapshot(): continue that chart instead of generating a new one
  */
-export function makeMarket({ lo, hi, start, sigma, history, perCandle, keep = 3000 }) {
+export function makeMarket({ lo, hi, start, sigma, history, perCandle, keep = 3000, saved }) {
   const LO = Math.log(lo), HI = Math.log(hi)
   const clampX = (x) => Math.min(HI, Math.max(LO, x))
   const reflect = (x) => clampX(x > HI ? 2 * HI - x : x < LO ? 2 * LO - x : x)
@@ -55,6 +56,16 @@ export function makeMarket({ lo, hi, start, sigma, history, perCandle, keep = 30
   }
   /** Shift the price by an outside order (log units). */
   f.push = (dx) => put(Math.exp(clampX(Math.log(f.m) + dx)))
+
+  const r2 = (v) => Math.round(v * 100) / 100
+  // opens are not stored: every candle opens at the previous close
+  f.snapshot = () => ({ o: r2(f.candles[0].o), k: f.candles.map((k) => [r2(k.c), r2(k.h), r2(k.l), r2(k.v)]), cur: f.cur, m: f.m, n: f.n, ci: f.ci, ath: f.ath })
+  if (saved?.k?.length && saved.m >= lo && saved.m <= hi) {
+    let o = saved.o
+    f.candles = saved.k.map(([c, h, l, v], i) => { const k = { o, c, h, l, v, i: saved.ci - saved.k.length + i }; o = c; return k })
+    Object.assign(f, { cur: saved.cur, m: saved.m, n: saved.n, ci: saved.ci, ath: saved.ath })
+    return f
+  }
 
   // The walk is symmetric in time: walk away from the start price, then play it backwards.
   let x = clampX(Math.log(start))
