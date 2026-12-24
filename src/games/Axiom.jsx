@@ -3,15 +3,17 @@ import { Share2, X, Copy, Star, Globe, Send, Heart, ChevronDown, ShieldCheck, Us
 import { useStore, useToast } from '../store'
 import Avatar, { PresetAvatar } from '../components/Avatar'
 import { rand, SOL_USD } from '../lib/format'
+import { makeMarket, gauss } from '../lib/market'
 
-// Fictional memecoin. Market cap wanders ~$0.8M–2M, with occasional pumps and rare moonshots to ~$20M.
+// Fictional memecoin. Market cap walks randomly between $100K and $120M.
+const MC_MIN = 1e5, MC_MAX = 1.2e8
+const DEPTH = 4 // how strongly the player's own orders move the price
 const SUPPLY = 1_000_000_000
 const TICK = 250, PER_CANDLE = 8, VISIBLE = 90, CANDLE_MS = TICK * PER_CANDLE
 const KEY = 'larpbet.gta6'
 const UP = '#2ebd85', DN = '#f6465d', ACC = '#3fe0b0', BLUE = '#6b8afd'
 const BG = '#0c0d10', LINE = '#1c1d23', MUTED = '#7c7f8b'
 const TFS = [{ k: 1, l: '2s' }, { k: 5, l: '10s' }, { k: 15, l: '30s' }, { k: 30, l: '1m' }]
-const g = () => Math.sqrt(-2 * Math.log(rand() || 1e-9)) * Math.cos(2 * Math.PI * rand())
 const short = (v) => { const a = Math.abs(v); return a >= 999.5e3 ? (v / 1e6).toFixed(a >= 1e7 ? 1 : 2) + 'M' : a >= 1e3 ? (v / 1e3).toFixed(a >= 1e5 ? 0 : 1) + 'K' : a >= 1 ? v.toFixed(2) : v.toFixed(3) }
 const SUBS = '₀₁₂₃₄₅₆₇₈₉'
 const tiny = (v) => {
@@ -42,45 +44,30 @@ const POSTS = [
 function loadSaved() { try { return JSON.parse(localStorage.getItem(KEY)) || null } catch { return null } }
 
 function makeFeed(start) {
-  const base = Math.log(1.3e6)
-  const f = { m: start || 1.1e6 + rand() * 6e5, x: 0, mu: base, ev: null, candles: [], cur: null, n: 0, ci: 0, trades: [], ath: 0, fees: 6.45e3 + rand() * 2e3 }
-  f.x = Math.log(f.m)
-  f.step = () => {
-    if (!f.ev) {
-      if (rand() < 0.0004) f.ev = { left: 30 + Math.floor(rand() * 30), mu: Math.log(6e6 + rand() * 1.4e7), th: 0.07, moon: true }
-      else if (rand() < 0.004) f.ev = { left: 12 + Math.floor(rand() * 16), mu: Math.log(2.1e6 + rand() * 1.4e6), th: 0.08 }
-      else if (rand() < 0.007) f.ev = { left: 10 + Math.floor(rand() * 10), mu: Math.log(7.5e5 + rand() * 1.5e5), th: 0.08 }
-    }
-    const mu = f.ev ? f.ev.mu : base, th = f.ev ? f.ev.th : 0.02
-    f.x += th * (mu - f.x) + g() * (f.ev?.moon ? 0.03 : 0.012)
-    if (f.ev && --f.ev.left <= 0) f.ev = null
-    f.x = Math.max(Math.log(5e5), Math.min(Math.log(2.6e7), f.x))
-    f.m = Math.exp(f.x); f.ath = Math.max(f.ath, f.m)
-    if (!f.cur) f.cur = { o: f.m, h: f.m, l: f.m, c: f.m, i: f.ci }
-    f.cur.h = Math.max(f.cur.h, f.m); f.cur.l = Math.min(f.cur.l, f.m); f.cur.c = f.m
-    if (++f.n % PER_CANDLE === 0) { f.candles.push(f.cur); if (f.candles.length > 3000) f.candles.shift(); f.cur = null; f.ci++ }
-    if (rand() < 0.35) {
-      const buy = rand() < (f.ev && f.ev.mu > f.x ? 0.75 : 0.5)
-      const sol = +(Math.exp(g() * 1.1) * 0.6).toFixed(3)
-      f.fees += sol * SOL_USD * 0.01
-      f.trades.unshift({ id: f.n + '-' + rand(), buy, sol, m: f.m, w: trader(), t: Date.now(), ci: f.ci })
-      if (f.trades.length > 400) f.trades.length = 400
-    }
-  }
-  f.impact = (usd) => { f.m = Math.max(5e5, f.m * (1 + (usd * 4) / f.m)); f.x = Math.log(f.m); if (f.cur) { f.cur.c = f.m; f.cur.h = Math.max(f.cur.h, f.m); f.cur.l = Math.min(f.cur.l, f.m) } }
-  const PRE = 1500
-  for (let i = 0; i < PRE * PER_CANDLE; i++) f.step()
-  // back-date the generated history so timestamps look like a live chart
+  const f = makeMarket({ lo: MC_MIN, hi: MC_MAX, start: start || Math.exp(Math.log(4e5) + rand() * Math.log(20)), sigma: 0.008, history: 2700, perCandle: PER_CANDLE })
+  f.trades = []; f.fees = 6.45e3 + rand() * 2e3
   const now = Date.now()
+  const addTrade = (buy, m, t) => {
+    const sol = +(Math.exp(gauss() * 1.1) * 0.6).toFixed(3)
+    f.fees += sol * SOL_USD * 0.01
+    f.trades.unshift({ id: f.n + '-' + rand(), buy, sol, m, w: trader(), t, ci: f.ci })
+    if (f.trades.length > 400) f.trades.length = 400
+  }
+  // back-date the generated history so timestamps look like a live chart
   f.t0 = now - f.ci * CANDLE_MS
-  f.trades.forEach((t, i) => { t.t = now - i * 1400 - rand() * 900 })
-  if (start) { f.m = start; f.x = Math.log(start) }
-  f.open = f.candles[f.candles.length - 1800 / 2]?.o || f.candles[0].o
+  f.candles.slice(-280).forEach((k, i, a) => addTrade(rand() < (k.c >= k.o ? 0.7 : 0.3), k.l + (k.h - k.l) * rand(), now - (a.length - i - rand()) * CANDLE_MS))
+  const step = f.step
+  f.step = () => { step(); if (rand() < 0.35) addTrade(rand() < (f.last >= 0 ? 0.8 : 0.2), f.m, Date.now()) }
+  // Orders move the price along a curve, so splitting an order or buying and selling right back earns nothing.
+  f.quoteBuy = (usd) => (SUPPLY / DEPTH) * Math.log(1 + (DEPTH * usd) / f.m) // tokens for usd
+  f.quoteSell = (tokens) => (f.m / DEPTH) * (1 - Math.exp((-DEPTH * tokens) / SUPPLY)) // usd for tokens
+  f.impact = (tokens) => f.push((DEPTH * tokens) / SUPPLY)
+  f.open = f.candles[f.candles.length - 900].o
   return f
 }
 
 function makePost(f, mine) {
-  const holdUsd = Math.exp(g() * 1.6 + 3.5)
+  const holdUsd = Math.exp(gauss() * 1.6 + 3.5)
   return { id: 'p' + Date.now() + rand(), name: pick(NAMES), av: Math.floor(rand() * 8), likes: Math.floor(rand() * 5), hold: holdUsd, pnl: -0.95 + rand() * 1.4, text: pick(POSTS), t: Date.now() - (mine ? 0 : rand() * 3.6e6 * 2), ...(mine || {}) }
 }
 
@@ -125,18 +112,19 @@ export default function Axiom() {
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = W * dpr; c.height = H * dpr }
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = BG; x.fillRect(0, 0, W, H)
     // aggregate base candles into the selected timeframe
-    const base = [...f.candles, f.cur || { o: f.m, h: f.m, l: f.m, c: f.m, i: f.ci }]
+    const base = [...f.candles, f.cur || { o: f.m, h: f.m, l: f.m, c: f.m, v: 0, i: f.ci }]
     const cs = []
     for (const k of base) {
       const gi = Math.floor(k.i / v.tf), last = cs[cs.length - 1]
-      if (last && last.g === gi) { last.h = Math.max(last.h, k.h); last.l = Math.min(last.l, k.l); last.c = k.c }
-      else cs.push({ g: gi, o: k.o, h: k.h, l: k.l, c: k.c })
+      if (last && last.g === gi) { last.h = Math.max(last.h, k.h); last.l = Math.min(last.l, k.l); last.c = k.c; last.v += k.v }
+      else cs.push({ g: gi, o: k.o, h: k.h, l: k.l, c: k.c, v: k.v })
     }
     const vis = cs.slice(-VISIBLE).map((k) => ({ ...k, o: conv(k.o), h: conv(k.h), l: conv(k.l), c: conv(k.c) }))
     const R = 70, B = 24, T = 30
     let lo = Math.min(...vis.map((k) => k.l)), hi = Math.max(...vis.map((k) => k.h))
     const tr = (val) => (v.logScale ? Math.log(val) : val)
     let a = tr(lo), b = tr(hi); const pad = (b - a) * 0.08 || 1; a -= pad; b += pad
+    if (!v.logScale) a = Math.max(0, a)
     const cw = (W - R) / VISIBLE
     const Y = (val) => T + (1 - (tr(val) - a) / (b - a)) * (H - T - B)
     const inv = (y) => { const t = a + (1 - (y - T) / (H - T - B)) * (b - a); return v.logScale ? Math.exp(t) : t }
@@ -150,7 +138,7 @@ export default function Axiom() {
       x.fillStyle = '#9a9daa'; x.fillText(pre() + fv(inv(y)), W - R + 8, y)
     }
     // time axis
-    const every = Math.max(1, Math.round(VISIBLE / 8))
+    const every = Math.max(Math.round(VISIBLE / 8), Math.ceil(66 / cw)) // labels must not overlap
     x.textAlign = 'center'
     vis.forEach((k, i) => {
       if (k.g % every) return
@@ -160,13 +148,19 @@ export default function Axiom() {
     })
     x.textAlign = 'left'
     x.strokeStyle = LINE; x.beginPath(); x.moveTo(W - R + 0.5, 0); x.lineTo(W - R + 0.5, H); x.moveTo(0, H - B + 0.5); x.lineTo(W, H - B + 0.5); x.stroke()
+    // volume
+    const vMax = Math.max(...vis.map((k) => k.v)) || 1
+    vis.forEach((k, i) => {
+      const h = (k.v / vMax) * (H - T - B) * 0.16
+      x.fillStyle = (k.c >= k.o ? UP : DN) + '38'; x.fillRect(i * cw + cw * 0.1, H - B - h, cw * 0.8, h)
+    })
     // candles
     vis.forEach((k, i) => {
       const cx = X(i), col = k.c >= k.o ? UP : DN
       x.strokeStyle = col; x.fillStyle = col
       x.beginPath(); x.moveTo(Math.round(cx) + 0.5, Y(k.h)); x.lineTo(Math.round(cx) + 0.5, Y(k.l)); x.stroke()
       const y1 = Y(Math.max(k.o, k.c)), y2 = Y(Math.min(k.o, k.c))
-      x.fillRect(cx - cw * 0.34, y1, cw * 0.68, Math.max(1, y2 - y1))
+      x.fillRect(cx - cw * 0.42, y1, cw * 0.84, Math.max(1, y2 - y1))
     })
     // average entry line
     const p = posRef.current
@@ -234,8 +228,8 @@ export default function Axiom() {
     if (!(s > 0)) return toast({ type: 'loss', title: 'Введите сумму в SOL' })
     if (!store.placeBet(s, 'sol')) return toast({ type: 'loss', title: 'Недостаточно SOL', msg: 'Пополните баланс в профиле' })
     const f = feed.current
-    const got = (s * 0.99) / priceSol(f.m) // 1% fee
-    f.impact(s * SOL_USD)
+    const got = f.quoteBuy(s * 0.99 * SOL_USD) // 1% fee
+    f.impact(got)
     f.trades.unshift({ id: 'me' + Date.now(), buy: true, sol: s, m: f.m, w: 'Вы', me: true, t: Date.now(), ci: f.ci })
     setPos((p) => ({ ...p, tokens: p.tokens + got, cost: p.cost + s, bought: p.bought + s }))
     setM(f.m); draw()
@@ -245,8 +239,8 @@ export default function Axiom() {
     const p = posRef.current
     if (!(p.tokens > 0)) return toast({ type: 'loss', title: 'Нет токенов для продажи' })
     const f = feed.current
-    const qty = p.tokens * k, recv = qty * priceSol(f.m) * 0.99, costPart = p.cost * k
-    f.impact(-recv * SOL_USD)
+    const qty = p.tokens * k, recv = (f.quoteSell(qty) / SOL_USD) * 0.99, costPart = p.cost * k
+    f.impact(-qty)
     f.trades.unshift({ id: 'me' + Date.now(), buy: false, sol: +recv.toFixed(3), m: f.m, w: 'Вы', me: true, t: Date.now(), ci: f.ci })
     store.credit(recv, 'sol')
     store.record({ game: 'Larp Axiom', bet: costPart, mult: costPart ? recv / costPart : 0, payout: recv, currency: 'sol' })
@@ -413,7 +407,7 @@ export default function Axiom() {
                 </div>
               </div>
               <div className="text-[12px] text-[#7c7f8b] tabular-nums">
-                {tab === 'buy' ? `≈ ${tok((amtNum * 0.99) / ps)} GTA6` : `≈ ${(pos.tokens * Math.min(1, amtNum / 100) * ps * 0.99).toFixed(3)} SOL`} · комиссия 1%
+                {tab === 'buy' ? `≈ ${tok(f.quoteBuy(amtNum * 0.99 * SOL_USD))} GTA6` : `≈ ${((f.quoteSell(pos.tokens * Math.min(1, amtNum / 100)) / SOL_USD) * 0.99).toFixed(3)} SOL`} · комиссия 1%
               </div>
               <button onClick={submit} disabled={tab === 'sell' && !pos.tokens} className="w-full py-3 rounded-full font-bold text-[15px] transition hover:brightness-110 active:scale-[.98] disabled:opacity-40" style={{ background: tab === 'buy' ? ACC : DN, color: tab === 'buy' ? '#000' : '#fff' }}>{tab === 'buy' ? 'Buy GTA6' : 'Sell GTA6'}</button>
             </div>

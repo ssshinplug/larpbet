@@ -49,6 +49,7 @@ export default function CaseBattle() {
   const [battle, setBattle] = useState(null)
   const [loot, setLoot] = useState(null) // { items, winnerIdx }
   const timers = useRef([])
+  const spinNo = useRef(0) // grows across battles: strips stay mounted and only spin when the key changes
   const lootRef = useRef(null)
   lootRef.current = loot
   useEffect(() => () => {
@@ -66,7 +67,7 @@ export default function CaseBattle() {
     setLoot(null)
     const players = [{ name: store.nick, avatar: store.avatar, me: true }, ...BOTS.slice(0, bots).map(([name, avatar]) => ({ name, avatar }))]
       .map((p) => ({ ...p, drops: [], lanes: [], target: 0 }))
-    const b = { case: sel, rounds, round: 0, players, key: 0, done: false }
+    const b = { case: sel, rounds, round: 0, players, key: spinNo.current, done: false }
     setBattle(b)
     spinAll(b)
   }
@@ -82,7 +83,7 @@ export default function CaseBattle() {
       })
       return { ...p, lanes, target: 48 }
     })
-    const nb = { ...b, players, key: b.key + 1 }
+    const nb = { ...b, players, key: ++spinNo.current }
     setBattle(nb)
     timers.current.push(setTimeout(() => {
       finish({ ...nb, round: nb.rounds, players: nb.players.map((p) => ({ ...p, drops: p.lanes.map((l) => l.win) })) })

@@ -2,31 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { Share2, X, Copy, Activity } from 'lucide-react'
 import { useStore, useToast } from '../store'
 import Avatar from '../components/Avatar'
+import { makeMarket } from '../lib/market'
 import { rand, round2, fmt, toDisp, fromDisp, curSym } from '../lib/format'
 
 const TICK = 250, PER_CANDLE = 8, VISIBLE = 90
 const UP = '#16C784', DN = '#EA3943'
-const g = () => Math.sqrt(-2 * Math.log(rand() || 1e-9)) * Math.cos(2 * Math.PI * rand())
 const usd = (v) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const money = (v) => fmt(v) // positions are opened with the casino balance (USD, shown in display currency)
 const signed = (v) => (v >= 0 ? '+' : '') + fmt(v)
 const pct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(2) + '%'
 
-/** Procedural BTC: noisy drift with regime switches and occasional pump/dump impulses. */
+/** Procedural BTC: starts around $100K, direction is random at every step. */
 function makeFeed() {
-  const f = { p: 96000 + rand() * 8000, mu: 0, imp: null, candles: [], cur: null, n: 0 }
-  f.step = () => {
-    if (rand() < 0.01) f.mu = g() * 0.00012
-    if (!f.imp && rand() < 0.006) { const n = 6 + Math.floor(rand() * 10); f.imp = { left: n, per: ((rand() < 0.5 ? -1 : 1) * (0.015 + rand() * 0.035)) / n } }
-    let r = f.mu + g() * 0.0007
-    if (f.imp) { r += f.imp.per; if (--f.imp.left <= 0) f.imp = null }
-    f.p *= 1 + r
-    if (!f.cur) f.cur = { o: f.p, h: f.p, l: f.p, c: f.p }
-    f.cur.h = Math.max(f.cur.h, f.p); f.cur.l = Math.min(f.cur.l, f.p); f.cur.c = f.p
-    if (++f.n % PER_CANDLE === 0) { f.candles.push(f.cur); if (f.candles.length > 400) f.candles.shift(); f.cur = null }
-  }
-  for (let i = 0; i < VISIBLE * PER_CANDLE; i++) f.step()
-  f.open = f.candles[0].o
+  const f = makeMarket({ lo: 40e3, hi: 250e3, start: 90000 + rand() * 20000, sigma: 0.0005, history: 300, perCandle: PER_CANDLE, keep: 400 })
+  f.open = f.candles[f.candles.length - VISIBLE].o
   return f
 }
 
@@ -35,7 +24,7 @@ export default function LarpBitcoin() {
   const toast = useToast()
   const feed = useRef(null)
   if (!feed.current) feed.current = makeFeed()
-  const [price, setPrice] = useState(feed.current.p)
+  const [price, setPrice] = useState(feed.current.m)
   const [boot, setBoot] = useState(true)
   const [side, setSide] = useState(1)
   const [amt, setAmt] = useState(() => Math.round(toDisp(100)))
@@ -49,7 +38,7 @@ export default function LarpBitcoin() {
 
   const value = (p, px) => Math.max(0, p.margin * (1 + p.lev * p.side * (px / p.entry - 1)))
 
-  const closePos = (p, px = feed.current.p, why) => {
+  const closePos = (p, px = feed.current.m, why) => {
     const v = round2(value(p, px))
     store.credit(v)
     store.record({ game: 'Larp Bitcoin', bet: p.margin, mult: v / p.margin, payout: v, currency: 'usd' })
@@ -66,7 +55,7 @@ export default function LarpBitcoin() {
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = W * dpr; c.height = H * dpr }
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H)
     const f = feed.current
-    const cs = [...f.candles.slice(-(VISIBLE - 1)), f.cur || { o: f.p, h: f.p, l: f.p, c: f.p }]
+    const cs = [...f.candles.slice(-(VISIBLE - 1)), f.cur || { o: f.m, h: f.m, l: f.m, c: f.m, v: 0 }]
     let lo = Math.min(...cs.map((k) => k.l)), hi = Math.max(...cs.map((k) => k.h))
     const padv = (hi - lo) * 0.08 || 1; lo -= padv; hi += padv
     const R = 72, cw = (W - R) / VISIBLE
@@ -77,33 +66,38 @@ export default function LarpBitcoin() {
       x.strokeStyle = '#ffffff0a'; x.beginPath(); x.moveTo(0, y); x.lineTo(W - R, y); x.stroke()
       x.fillStyle = '#5b6573'; x.fillText(v.toFixed(0), W - R + 8, y)
     }
+    const vMax = Math.max(...cs.map((k) => k.v)) || 1
+    cs.forEach((k, i) => {
+      const h = (k.v / vMax) * (H - 30) * 0.16
+      x.fillStyle = (k.c >= k.o ? UP : DN) + '38'; x.fillRect(i * cw + cw * 0.1, H - 20 - h, cw * 0.8, h)
+    })
     cs.forEach((k, i) => {
       const cx = i * cw + cw / 2, col = k.c >= k.o ? UP : DN
       x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 1
       x.beginPath(); x.moveTo(cx, Y(k.h)); x.lineTo(cx, Y(k.l)); x.stroke()
       const y1 = Y(Math.max(k.o, k.c)), y2 = Y(Math.min(k.o, k.c))
-      x.fillRect(cx - cw * 0.35, y1, cw * 0.7, Math.max(1, y2 - y1))
+      x.fillRect(cx - cw * 0.42, y1, cw * 0.84, Math.max(1, y2 - y1))
     })
     for (const p of posRef.current) {
       const y = Y(p.entry); x.strokeStyle = p.side > 0 ? UP : DN; x.setLineDash([3, 4]); x.beginPath(); x.moveTo(0, y); x.lineTo(W - R, y); x.stroke(); x.setLineDash([])
       x.fillStyle = p.side > 0 ? UP : DN; x.fillText(`${p.side > 0 ? 'L' : 'S'} ${p.lev}x`, 6, y - 8)
     }
-    const y = Y(f.p), up = f.p >= (f.cur?.o ?? f.p)
+    const y = Y(f.m), up = f.m >= (f.cur?.o ?? f.m)
     x.strokeStyle = up ? UP : DN; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(0, y); x.lineTo(W - R, y); x.stroke(); x.setLineDash([])
-    x.fillStyle = up ? UP : DN; x.fillRect(W - R + 2, y - 10, R - 4, 20); x.fillStyle = '#04110b'; x.fillText(f.p.toFixed(1), W - R + 8, y)
+    x.fillStyle = up ? UP : DN; x.fillRect(W - R + 2, y - 10, R - 4, 20); x.fillStyle = '#04110b'; x.fillText(f.m.toFixed(1), W - R + 8, y)
   }
 
   useEffect(() => {
     const t = setTimeout(() => setBoot(false), 1100)
     const id = setInterval(() => {
-      feed.current.step(); setPrice(feed.current.p)
-      for (const p of posRef.current) if (value(p, feed.current.p) <= p.margin * 0.01) closePos(p, feed.current.p, 'liq')
+      feed.current.step(); setPrice(feed.current.m)
+      for (const p of posRef.current) if (value(p, feed.current.m) <= p.margin * 0.01) closePos(p, feed.current.m, 'liq')
       draw()
     }, TICK)
     const ro = new ResizeObserver(draw); ro.observe(cv.current)
     return () => {
       clearTimeout(t); clearInterval(id); ro.disconnect()
-      posRef.current.forEach((p) => closePos(p, feed.current.p, 'silent')) // leaving the terminal closes positions at market
+      posRef.current.forEach((p) => closePos(p, feed.current.m, 'silent')) // leaving the terminal closes positions at market
     }
   }, [])
 
@@ -111,7 +105,7 @@ export default function LarpBitcoin() {
     const m = round2(fromDisp(amt))
     if (!(m > 0)) return toast({ type: 'loss', title: 'Введите сумму' })
     if (!store.placeBet(m)) return toast({ type: 'loss', title: 'Недостаточно средств', msg: 'Пополните баланс или обменяйте SOL в профиле' })
-    const p = { id: Math.random().toString(36).slice(2), side, lev, margin: m, entry: feed.current.p, t: Date.now() }
+    const p = { id: Math.random().toString(36).slice(2), side, lev, margin: m, entry: feed.current.m, t: Date.now() }
     setPos((l) => [p, ...l]); setBought((b) => b + m)
     toast({ type: 'info', title: `${side > 0 ? 'Long' : 'Short'} ${lev}x открыт`, msg: `${money(m)} @ ${usd(p.entry)}` })
   }
