@@ -60,7 +60,7 @@ export function StoreProvider({ children }) {
     return sum
   }, [patch])
 
-  const reset = useCallback(() => { try { localStorage.removeItem('larpbet.gta6') } catch {} patch({ ...DEFAULT_PROFILE }) }, [patch])
+  const reset = useCallback(() => { try { localStorage.removeItem('larpbet.gta6'); localStorage.removeItem('larpbet.gta6.chart') } catch {} patch({ ...DEFAULT_PROFILE }) }, [patch])
 
   const api = useMemo(() => ({ ...state, patch, placeBet, credit, record, reset, addItems, removeItems, sellItems, get: () => ref.current }),
     [state, patch, placeBet, credit, record, reset, addItems, removeItems, sellItems])
@@ -78,9 +78,9 @@ export function ToastProvider({ children }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 w-[min(340px,calc(100vw-2rem))]">
+      <div className="fixed bottom-4 right-4 max-sm:bottom-auto max-sm:top-[60px] max-sm:right-3 max-sm:left-3 max-sm:pointer-events-none z-[100] flex flex-col gap-2 sm:w-[340px]">
         {items.map((t) => (
-          <div key={t.id} className={`fade-up card px-4 py-3 flex gap-3 items-start shadow-2xl ${t.type === 'win' ? 'border-volt/70' : t.type === 'loss' ? 'border-loss/50' : ''}`}>
+          <div key={t.id} className={`fade-up card px-4 py-3 max-sm:px-3 max-sm:py-2 max-sm:[&:not(:last-child)]:hidden flex gap-3 items-start shadow-2xl ${t.type === 'win' ? 'border-volt/70' : t.type === 'loss' ? 'border-loss/50' : ''}`}>
             <div className={`mt-1 h-2.5 w-2.5 rounded-full shrink-0 ${t.type === 'win' ? 'bg-volt' : t.type === 'loss' ? 'bg-loss' : 'bg-zinc-400'}`} />
             <div className="min-w-0">
               <div className="font-bold text-sm">{t.title}</div>

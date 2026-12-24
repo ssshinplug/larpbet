@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Trophy, Bot } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -85,7 +86,7 @@ export default function Jackpot() {
     <GameLayout title="Джекпот" icon={Trophy} badge="Originals"
       controls={<>
         <BetControls value={bet} onChange={setBet} disabled={phase === 'open' || phase === 'spin'} label="Ваш взнос" />
-        <button onClick={join} disabled={phase === 'open' || phase === 'spin'} className="btn-volt py-4 text-lg">{phase === 'open' ? `Приём ставок · ${left}с` : phase === 'spin' ? 'Крутим…' : 'Войти в раунд'}</button>
+        <Dock><button onClick={join} disabled={phase === 'open' || phase === 'spin'} className="btn-volt py-4 text-lg">{phase === 'open' ? `Приём ставок · ${left}с` : phase === 'spin' ? 'Крутим…' : 'Войти в раунд'}</button></Dock>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Банк</div><div className="font-extrabold text-volt tabular-nums">{fmt(pot)}</div></div>
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Ваш шанс</div><div className="font-extrabold tabular-nums">{mine ? ((mine.amt / pot) * 100).toFixed(1) : '0.0'}%</div></div>
@@ -96,8 +97,8 @@ export default function Jackpot() {
           {hist.map((h, i) => <div key={i} className="flex justify-between text-xs bg-ink-950 rounded-lg px-2.5 py-1.5"><span className={h.me ? 'text-volt font-bold' : 'text-zinc-300'}>{h.name}</span><span className="text-ink-mute">{(h.chance * 100).toFixed(0)}% · {fmt(h.pot)}</span></div>)}
         </div>}
       </>}>
-      <div className="grid md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-center min-h-[420px]">
-        <div className="relative w-full max-w-[380px] mx-auto aspect-square">
+      <div className="grid md:grid-cols-[minmax(0,1fr)_240px] gap-4 items-center sm:min-h-[420px]">
+        <div className="relative w-full stage-w sm:max-w-[380px] mx-auto aspect-square">
           <svg viewBox="0 0 300 300" className="absolute inset-0 w-full h-full" style={{ transform: `rotate(${rot}deg)`, transition: phase === 'spin' ? `transform ${SPIN}ms cubic-bezier(.12,.7,.1,1)` : 'none' }}>
             <circle cx={C} cy={C} r={R + 6} fill="#0b0b0d" stroke="rgb(var(--ink-line))" strokeWidth="2" />
             {!players.length && <circle cx={C} cy={C} r={(R + r0) / 2} fill="none" stroke="#2a2a31" strokeWidth={R - r0} />}

@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useRef, useState } from 'react'
 import { Dices, ArrowUpDown } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -52,14 +53,14 @@ export default function Dice() {
           <div><div className="label mb-1.5">Шанс, %</div><input type="number" step="0.01" min="2" max="98" value={chance.toFixed(2)} disabled={busy}
             onChange={(e) => { const c = clamp(Number(e.target.value), 2, 98); setTarget(Math.round((over ? 100 - c : c) * 100) / 100) }} className="field font-bold" /></div>
         </div>
-        <button onClick={go} disabled={busy} className="btn-volt py-4 text-lg">Бросить</button>
+        <Dock><button onClick={go} disabled={busy} className="btn-volt py-4 text-lg">Бросить</button></Dock>
         <div className="text-xs text-ink-mute">Выигрыш: <span className="text-volt font-bold">{fmt(Number(bet) * mult)}</span> · преимущество казино 1%</div>
       </>}>
       <div className="flex gap-1.5 overflow-x-auto pb-2 min-h-[30px]">
         {hist.map((h, i) => <span key={i} className={`chip shrink-0 ${h.ok ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-400'}`}>{h.r.toFixed(2)}</span>)}
       </div>
-      <div className="flex flex-col justify-center min-h-[380px] px-2 sm:px-8">
-        <div className={`text-center text-7xl sm:text-8xl font-extrabold tabular-nums mb-10 transition ${win === true ? 'text-volt' : win === false ? 'text-loss' : 'text-white'}`}>
+      <div className="flex flex-col justify-center stage-min sm:min-h-[380px] px-2 sm:px-8">
+        <div className={`text-center text-7xl sm:text-8xl font-extrabold tabular-nums mb-10 max-sm:mb-4 transition ${win === true ? 'text-volt' : win === false ? 'text-loss' : 'text-white'}`}>
           {(shown ?? 50).toFixed(2)}
         </div>
         <div className="relative pt-8">
@@ -77,10 +78,10 @@ export default function Dice() {
           <div className="absolute -translate-x-1/2 bottom-[-10px] h-8 w-8 rounded-lg bg-white border-4 border-ink-950 shadow-lg pointer-events-none" style={{ left: `${target}%` }} />
           <div className="flex justify-between text-xs text-ink-mute mt-7 font-bold">{[0, 25, 50, 75, 100].map((n) => <span key={n}>{n}</span>)}</div>
         </div>
-        <div className="grid grid-cols-3 gap-2 mt-8">
-          <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">{over ? 'Больше чем' : 'Меньше чем'}</div><div className="font-extrabold">{target.toFixed(2)}</div></div>
+        <div className="grid grid-cols-3 gap-2 mt-8 max-sm:mt-5">
+          <div className="bg-ink-950 border border-ink-line rounded-xl p-3 max-sm:p-2"><div className="label">{over ? 'Больше чем' : 'Меньше чем'}</div><div className="font-extrabold">{target.toFixed(2)}</div></div>
           <button onClick={() => { setOver(!over); setTarget(100 - target) }} disabled={busy} className="btn-ghost"><ArrowUpDown size={16} /> {over ? 'Over' : 'Under'}</button>
-          <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Выплата</div><div className="font-extrabold text-volt">{mult.toFixed(4)}x</div></div>
+          <div className="bg-ink-950 border border-ink-line rounded-xl p-3 max-sm:p-2"><div className="label">Выплата</div><div className="font-extrabold text-volt">{mult.toFixed(4)}x</div></div>
         </div>
       </div>
     </GameLayout>

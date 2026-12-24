@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  future: { hoverOnlyWhenSupported: true }, // no sticky hover after a tap
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {

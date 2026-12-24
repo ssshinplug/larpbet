@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Grid3x3, Shuffle, Trash2 } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -61,7 +62,7 @@ export default function Keno() {
           <button onClick={auto} disabled={busy} className="btn-ghost py-2 text-sm"><Shuffle size={14} /> Авто-выбор</button>
           <button onClick={() => { setPicks([]); setDrawn([]); setLast(null) }} disabled={busy} className="btn-ghost py-2 text-sm"><Trash2 size={14} /> Очистить</button>
         </div>
-        <button onClick={play} disabled={busy} className="btn-volt py-4 text-lg">{busy ? 'Тираж…' : 'Играть'}</button>
+        <Dock><button onClick={play} disabled={busy} className="btn-volt py-4 text-lg">{busy ? 'Тираж…' : 'Играть'}</button></Dock>
         <div className="text-xs text-ink-mute">Выбрано <b className="text-white">{picks.length}</b> из {MAX_PICK}. Выпадает {DRAW} чисел из {N}. Возврат 97%.</div>
       </>}>
       <div className="grid grid-cols-8 gap-1.5 sm:gap-2 max-w-[680px] mx-auto">

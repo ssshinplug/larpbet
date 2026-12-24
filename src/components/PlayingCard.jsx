@@ -4,7 +4,7 @@ export const SUITS = ['♠', '♥', '♦', '♣']
 export const randomCard = (rnd) => ({ rank: 1 + Math.floor(rnd() * 13), suit: Math.floor(rnd() * 4) })
 
 export default function PlayingCard({ card, hidden, size = 'md', glow, dim, className = '' }) {
-  const W = { sm: 'w-12 h-[68px] text-sm', md: 'w-24 h-[136px] text-2xl', lg: 'w-32 h-[180px] text-3xl' }[size]
+  const W = { sm: 'w-12 h-[68px] text-sm', md: 'w-24 h-[136px] text-2xl', lg: 'w-32 h-[180px] text-3xl max-sm:w-28 max-sm:h-[158px]' }[size]
   const red = card && (card.suit === 1 || card.suit === 2)
   return (
     <div className={`relative ${W} shrink-0 [perspective:800px] ${dim ? 'opacity-40' : ''} ${className}`}>

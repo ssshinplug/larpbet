@@ -4,12 +4,28 @@
 
 :root { --volt: 250 204 21; --volt-deep: 234 179 8; --volt-soft: 253 230 138; --ink-950: 11 11 13; --ink-900: 18 18 21; --ink-800: 24 24 28; --ink-700: 31 31 36; --ink-line: 38 38 43; }
 html, body, #root { height: 100%; }
+#root { overflow-x: clip; } /* the zoom-in entrance must not widen the page on phones */
 body { font-family: Manrope, system-ui, sans-serif; color: #f4f4f5; -webkit-font-smoothing: antialiased; }
 * { scrollbar-width: thin; scrollbar-color: #2b2b31 transparent; }
+button, a, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 input[type=number] { -moz-appearance: textfield; }
 
+/* Phones: height left for a game between the header and the bet bar, so stage and buttons fit one screen */
+:root { --stage: clamp(240px, calc(100dvh - 352px), 520px); }
+@media (max-width: 639px) {
+  input { font-size: 16px !important; } /* iOS zooms the page into smaller inputs */
+  input[type=range] { height: 32px; }
+  .dock .btn-volt { padding-block: .7rem; font-size: 1rem; }
+}
+
 @layer components {
+  .app-h { height: 100vh; height: 100dvh; }
+  .stage-h { height: var(--stage); }
+  .stage-min { min-height: var(--stage); }
+  .stage-w { max-width: min(100%, var(--stage)); }
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
   .card { @apply bg-ink-900 border border-ink-line rounded-2xl; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl font-bold transition active:scale-[.97] disabled:opacity-40 disabled:pointer-events-none; }
   .btn-volt { @apply btn bg-volt text-ink-950 hover:bg-volt-soft shadow-volt; }
@@ -28,7 +44,8 @@ input[type=number] { -moz-appearance: textfield; }
 .fade-up { animation: fadeUp .5s ease both; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .pop { animation: pop .35s cubic-bezier(.2,1.6,.4,1) both; }
-@keyframes pop { from { transform: scale(.6); opacity: 0 } to { transform: none; opacity: 1 } }
+/* `scale`, not `transform`: popping badges are often centred with translate classes */
+@keyframes pop { from { scale: .6; opacity: 0 } to { scale: 1; opacity: 1 } }
 .shake { animation: shake .4s ease; }
 @keyframes shake { 20%,60% { transform: translateX(-4px) } 40%,80% { transform: translateX(4px) } }
 .win-glow { box-shadow: 0 0 0 2px rgb(var(--volt)), 0 0 24px 2px rgb(var(--volt) / .6); }

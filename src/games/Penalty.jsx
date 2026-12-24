@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Goal } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -85,21 +86,21 @@ export default function Penalty() {
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Голы</div><div className="font-extrabold">{goals}/{MAX_SHOTS}</div></div>
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Множитель</div><div className="font-extrabold text-volt">{cur.toFixed(2)}x</div></div>
         </div>
-        {inRound ? (<>
+        <Dock>{inRound ? (<>
           <button onClick={cashout} disabled={state !== 'play' || !goals} className="btn-volt py-4 text-lg">Забрать {fmt(stake * cur)}</button>
           <div className="text-xs text-ink-mute text-center">Следующий гол: <span className="text-white font-bold">{next.toFixed(2)}x</span></div>
-        </>) : <button onClick={start} className="btn-volt py-4 text-lg">Играть</button>}
+        </>) : <button onClick={start} className="btn-volt py-4 text-lg">Играть</button>}</Dock>
         <p className="text-xs text-ink-mute">Выберите один из 6 углов ворот и бейте. Каждый гол увеличивает множитель, забрать деньги можно после любого удара. Сейв вратаря сжигает ставку.</p>
       </>}>
       <div className="flex gap-1.5 pb-2 min-h-[30px]">
         {log.map((g, i) => <span key={i} className={`h-6 w-6 rounded-full grid place-items-center text-xs font-black ${g ? 'bg-volt text-ink-950' : 'bg-loss text-white'}`}>{g ? '✓' : '✕'}</span>)}
         {inRound && Array.from({ length: Math.max(0, Math.min(5, MAX_SHOTS - log.length)) }).map((_, i) => <span key={'e' + i} className="h-6 w-6 rounded-full border border-ink-line" />)}
       </div>
-      <div className="relative rounded-2xl overflow-hidden min-h-[400px] flex flex-col items-center justify-end pb-6" style={{ background: 'linear-gradient(#0d1a12 0%, #123d22 45%, #165c2f 100%)' }}>
+      <div className="relative rounded-2xl overflow-hidden stage-min sm:min-h-[400px] flex flex-col items-center justify-end pb-6" style={{ background: 'linear-gradient(#0d1a12 0%, #123d22 45%, #165c2f 100%)' }}>
         {/* pitch stripes */}
         <div className="absolute inset-0 opacity-30" style={{ background: 'repeating-linear-gradient(0deg, transparent 0 40px, #0b3018 40px 80px)' }} />
         {/* goal */}
-        <div className={`relative mt-8 w-[min(92%,560px)] aspect-[2.6/1] ${state === 'lost' ? 'shake' : ''}`}>
+        <div className={`relative mt-12 sm:mt-8 w-[min(92%,560px)] aspect-[2.6/1] ${state === 'lost' ? 'shake' : ''}`}>
           <div className="absolute inset-0 border-[6px] border-b-0 border-white rounded-t-sm shadow-[0_0_20px_rgba(255,255,255,.25)]" />
           <div className="absolute inset-[6px] bottom-0 opacity-25" style={{ background: 'repeating-linear-gradient(45deg,#fff 0 1px,transparent 1px 12px),repeating-linear-gradient(-45deg,#fff 0 1px,transparent 1px 12px)' }} />
           {/* zones */}
@@ -137,7 +138,7 @@ export default function Penalty() {
         <div className="relative mt-auto h-2 w-2 rounded-full bg-white/70" />
         {state === 'play' && shot?.goal && <div key={'g' + shot.n} className="pop absolute top-3 left-1/2 -translate-x-1/2 chip bg-volt text-ink-950 text-base">ГОЛ! {cur.toFixed(2)}x</div>}
         {state === 'lost' && <div className="pop absolute top-3 left-1/2 -translate-x-1/2 chip bg-loss text-white text-base">СЕЙВ! −{fmt(stake)}</div>}
-        {state === 'idle' && <div className="absolute top-3 left-1/2 -translate-x-1/2 text-sm text-white/70 font-bold">Сделайте ставку и выберите угол</div>}
+        {state === 'idle' && <div className="absolute top-3 left-1/2 -translate-x-1/2 w-full text-center text-sm max-sm:text-xs text-white/70 font-bold">Сделайте ставку и выберите угол</div>}
         {state === 'won' && <div className="pop absolute top-3 left-1/2 -translate-x-1/2 chip bg-volt text-ink-950 text-base">Забрано {fmt(stake * cur)}</div>}
       </div>
     </GameLayout>

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
-import { Search, LogOut, Home, User, Lock, Menu, X, Wallet } from 'lucide-react'
-import Logo from './Logo'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Search, LogOut, Home, User, Lock, Menu, X, Wallet, Gamepad2, Flame, Bitcoin } from 'lucide-react'
+import Logo, { LogoMark } from './Logo'
+import { DockCtx } from './Dock'
 import Avatar from './Avatar'
 import Lobby from './Lobby'
 import Profile from './Profile'
@@ -21,17 +22,17 @@ function Sidebar({ route, go, onExit, close }) {
   const nav = (r) => { go(r); close?.() }
   const Item = ({ id, icon: I, name, soon }) => (
     <button onClick={() => nav(id)}
-      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold transition ${route === id ? 'bg-volt text-ink-950' : 'text-zinc-300 hover:bg-ink-800 hover:text-white'}`}>
+      className={`w-full flex items-center gap-3 px-3 py-2 max-lg:py-2.5 rounded-xl text-sm font-semibold transition ${route === id ? 'bg-volt text-ink-950' : 'text-zinc-300 hover:bg-ink-800 hover:text-white'}`}>
       <I size={17} className={route === id ? '' : 'text-volt'} />
       <span className="truncate">{name}</span>
       {soon && <Lock size={12} className="ml-auto opacity-50" />}
     </button>
   )
   return (
-    <aside className="h-full w-[248px] bg-ink-900 border-r border-ink-line flex flex-col">
+    <aside className="h-full w-[min(300px,82vw)] lg:w-[248px] bg-ink-900 border-r border-ink-line flex flex-col">
       <div className="h-16 px-4 flex items-center justify-between border-b border-ink-line">
         <button onClick={() => nav('lobby')}><Logo /></button>
-        {close && <button onClick={close} className="lg:hidden text-ink-mute"><X size={20} /></button>}
+        {close && <button onClick={close} aria-label="Закрыть" className="lg:hidden text-ink-mute p-2 -mr-2"><X size={20} /></button>}
       </div>
       <div className="p-3">
         <div className="relative">
@@ -64,12 +65,47 @@ function Sidebar({ route, go, onExit, close }) {
   )
 }
 
+/** Phone navigation: one tap to every main section, thumb reach. */
+function BottomNav({ route, go, openGames, gamesOpen }) {
+  const TABS = [
+    { id: 'lobby', name: 'Лобби', icon: Home },
+    { id: 'games', name: 'Игры', icon: Gamepad2 },
+    { id: 'axiom', name: 'Axiom', icon: Flame },
+    { id: 'bitcoin', name: 'Bitcoin', icon: Bitcoin },
+    { id: 'profile', name: 'Профиль', icon: User },
+  ]
+  const active = gamesOpen ? 'games' : TABS.some((t) => t.id === route) ? route : 'games'
+  return (
+    <nav className="sm:hidden shrink-0 grid grid-cols-5 border-t border-ink-line bg-ink-900 pb-[env(safe-area-inset-bottom)]">
+      {TABS.map(({ id, name, icon: I }) => (
+        <button key={id} onClick={() => (id === 'games' ? openGames() : go(id))} aria-current={active === id ? 'page' : undefined}
+          className={`h-14 flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition ${active === id ? 'text-volt' : 'text-ink-mute'}`}>
+          <I size={20} />{name}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 export default function Shell({ route, go, onExit }) {
   const store = useStore()
   const [drawer, setDrawer] = useState(false)
+  const [betSlot, setBetSlot] = useState(null)
+  const [actionSlot, setActionSlot] = useState(null)
+  const slots = useMemo(() => ({ bet: betSlot, action: actionSlot }), [betSlot, actionSlot])
   const game = findGame(route)
   const currency = game?.currency === 'sol' ? 'SOL' : 'USD'
   const mode = game?.group === 'racing' ? 'racing' : game?.group === 'trading' ? 'trading' : 'casino'
+
+  // the main button is reachable while scrolled down to the settings: bring the game back into view
+  const main = useRef(null)
+  const trading = game?.group === 'trading'
+  useEffect(() => {
+    if (!actionSlot || trading) return
+    const up = () => main.current?.scrollTo({ top: 0, behavior: 'smooth' })
+    actionSlot.addEventListener('click', up)
+    return () => actionSlot.removeEventListener('click', up)
+  }, [actionSlot, trading])
 
   let page
   if (route === 'profile') page = <Profile />
@@ -78,7 +114,8 @@ export default function Shell({ route, go, onExit }) {
   else page = <Lobby go={go} />
 
   return (
-    <div className="casino-enter h-full flex bg-ink-950">
+    <DockCtx.Provider value={slots}>
+    <div className="casino-enter app-h overflow-hidden flex bg-ink-950 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <div className="hidden lg:block shrink-0"><Sidebar route={route} go={go} onExit={onExit} /></div>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
@@ -87,8 +124,9 @@ export default function Shell({ route, go, onExit }) {
         </div>
       )}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 shrink-0 border-b border-ink-line bg-ink-950/80 backdrop-blur flex items-center gap-3 px-3 sm:px-5">
-          <button className="lg:hidden text-zinc-300" onClick={() => setDrawer(true)}><Menu size={22} /></button>
+        <header className="h-14 sm:h-16 shrink-0 border-b border-ink-line bg-ink-950/80 backdrop-blur flex items-center gap-3 px-3 sm:px-5">
+          <button aria-label="Меню" className="max-sm:hidden lg:hidden text-zinc-300 p-2 -m-2" onClick={() => setDrawer(true)}><Menu size={22} /></button>
+          <button aria-label="Лобби" className="sm:hidden shrink-0" onClick={() => go('lobby')}><LogoMark size={32} /></button>
           <div className="hidden md:flex bg-ink-900 border border-ink-line rounded-xl p-1 gap-1">
             {MODES.map((m) => (
               <button key={m.id} onClick={() => go(m.target)}
@@ -97,20 +135,27 @@ export default function Shell({ route, go, onExit }) {
               </button>
             ))}
           </div>
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <div key={currency} className="pop flex items-center gap-2 bg-ink-900 border border-ink-line rounded-xl pl-3 pr-1 py-1">
-              <Wallet size={15} className="text-volt" />
-              <span className="font-extrabold tabular-nums text-sm sm:text-base">{fmt(currency === 'SOL' ? store.sol : store.usd, currency)}</span>
-              <button onClick={() => go('profile')} className="btn-volt h-8 px-3 text-sm rounded-lg">+</button>
+          <div className="ml-auto min-w-0 flex items-center gap-2 sm:gap-3">
+            <div key={currency} className="pop min-w-0 flex items-center gap-2 bg-ink-900 border border-ink-line rounded-xl pl-3 pr-1 py-1">
+              <Wallet size={15} className="text-volt shrink-0" />
+              <span className="font-extrabold tabular-nums text-sm sm:text-base truncate">{fmt(currency === 'SOL' ? store.sol : store.usd, currency)}</span>
+              <button onClick={() => go('profile')} aria-label="Пополнить" className="btn-volt h-8 px-3 shrink-0 text-sm rounded-lg">+</button>
             </div>
-            <button onClick={() => go('profile')} className="flex items-center gap-2 rounded-xl hover:bg-ink-900 p-1 pr-2 transition">
+            <button onClick={() => go('profile')} aria-label="Профиль" className="max-sm:hidden flex items-center gap-2 rounded-xl hover:bg-ink-900 p-1 pr-2 transition">
               <Avatar src={store.avatar} size={34} />
               <span className="hidden sm:block text-sm font-bold max-w-[120px] truncate">{store.nick}</span>
             </button>
           </div>
         </header>
-        <main className={`flex-1 overflow-y-auto p-3 sm:p-5 transition-colors duration-700 ${game?.id === 'bitcoin' ? 'bg-[#07090d]' : game?.id === 'axiom' ? 'bg-black' : ''}`}>{page}</main>
+        <main ref={main} key={route} className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-3 sm:p-5 transition-colors duration-700 ${game?.id === 'bitcoin' ? 'bg-[#07090d]' : game?.id === 'axiom' ? 'bg-black' : ''}`}>{page}</main>
+        {/* phone bar: the current game puts its stake input and main button here through <Dock> */}
+        <div className={`dock sm:hidden shrink-0 border-t border-ink-line px-3 py-2 space-y-2 [&:not(:has(button))]:hidden ${trading ? 'bg-[#0c0d10]' : 'bg-ink-900'}`}>
+          <div ref={setBetSlot} className="empty:hidden flex flex-col gap-2" />
+          <div ref={setActionSlot} className="empty:hidden flex flex-wrap gap-2 [&>*]:flex-auto" />
+        </div>
+        <BottomNav route={route} go={(r) => { setDrawer(false); go(r) }} openGames={() => setDrawer(true)} gamesOpen={drawer} />
       </div>
     </div>
+    </DockCtx.Provider>
   )
 }

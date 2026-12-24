@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pickaxe } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -75,7 +76,7 @@ export default function MineSlot() {
       controls={<>
         <BetControls value={bet} onChange={setBet} disabled={!!strips} />
         <div className="text-xs text-ink-mute">Ставка на линию: <span className="text-zinc-200 font-bold">{fmt(Number(bet) / 10)}</span></div>
-        <button onClick={spin} disabled={!!strips} className="btn-volt py-4 text-lg tracking-wide">{strips ? 'Копаем…' : 'КРУТИТЬ'}</button>
+        <Dock><button onClick={spin} disabled={!!strips} className="btn-volt py-4 text-lg tracking-wide">{strips ? 'Копаем…' : 'КРУТИТЬ'}</button></Dock>
         <button onClick={() => setShowPay((v) => !v)} className="btn-ghost py-2 text-sm">{showPay ? 'Скрыть' : 'Показать'} таблицу выплат</button>
         {showPay && (
           <div className="space-y-1.5 text-xs">
@@ -90,10 +91,10 @@ export default function MineSlot() {
           </div>
         )}
       </>}>
-      <div className="font-pixel h-full flex flex-col items-center justify-center py-4 bg-[radial-gradient(ellipse_at_top,rgb(var(--volt)/.12),transparent_60%)]">
-        <div className="text-volt text-2xl sm:text-3xl tracking-wider mb-4 drop-shadow-[0_3px_0_#713f12]">BLOCK FORTUNE</div>
+      <div className="font-pixel h-full flex flex-col items-center justify-center py-4 max-sm:py-2 bg-[radial-gradient(ellipse_at_top,rgb(var(--volt)/.12),transparent_60%)]">
+        <div className="text-volt text-2xl sm:text-3xl tracking-wider mb-4 max-sm:mb-3 drop-shadow-[0_3px_0_#713f12]">BLOCK FORTUNE</div>
         <div className="relative p-2 sm:p-3 rounded-xl bg-[#1b1b1f] border-4 border-[#3f3f46] shadow-[inset_0_0_0_3px_#0b0b0d,0_0_0_3px_rgb(var(--volt))]">
-          <div className="grid grid-cols-5 gap-1.5 sm:gap-2" style={{ '--c': 'clamp(52px, 13vw, 104px)' }}>
+          <div className="grid grid-cols-5 gap-1.5 sm:gap-2" style={{ '--c': 'clamp(40px, 13.5vw, 104px)' }}>
             {Array.from({ length: 5 }).map((_, reel) => (
               <div key={reel} className="relative overflow-hidden rounded-md bg-[#2b2b31]" style={{ width: 'var(--c)', height: 'calc(var(--c) * 3)' }}>
                 {strips ? (
@@ -127,14 +128,14 @@ export default function MineSlot() {
             </div>
           )}
         </div>
-        <div className="mt-4 min-h-[56px] text-center font-sans">
+        <div className="mt-4 max-sm:mt-3 min-h-[56px] text-center font-sans">
           {result && (result.wins.length ? (
             <div className="fade-up">
               <div className="text-volt text-xl font-extrabold">+{fmt(result.stake * result.mult)} · {result.mult.toFixed(2)}x</div>
               <div className="text-xs text-ink-mute mt-1 flex flex-wrap justify-center gap-x-3">{result.wins.map((w) => <span key={w.line}><span style={{ color: LINE_COLORS[w.line] }}>●</span> Линия {w.line + 1}: {w.count}× {symbolName(w.sym)}</span>)}</div>
             </div>
-          ) : <div className="text-ink-mute text-sm">Пусто. Копаем дальше (пробел — спин)</div>)}
-          {!result && <div className="text-ink-mute text-sm">Пробел — быстрый спин</div>}
+          ) : <div className="text-ink-mute text-sm">Пусто. Копаем дальше<span className="max-sm:hidden"> (пробел — спин)</span></div>)}
+          {!result && <div className="text-ink-mute text-sm max-sm:hidden">Пробел — быстрый спин</div>}
         </div>
       </div>
     </GameLayout>

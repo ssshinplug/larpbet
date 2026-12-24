@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Flag } from 'lucide-react'
 import { accent } from '../lib/themes'
@@ -130,12 +131,12 @@ export default function F1() {
           <div className="grid grid-cols-2 gap-1.5 mb-2">{[['driver', 'На пилота'], ['team', 'На команду']].map(([k, t]) => <button key={k} disabled={busy} onClick={() => setKind(k)} className={`btn py-2 text-sm ${kind === k ? 'bg-white text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{t}</button>)}</div>
           <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
             {kind === 'driver' ? DRIVERS.map((d, i) => (
-              <button key={d.tag} disabled={busy} onClick={() => setPick(i)} className={`w-full flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm border ${pick === i ? 'border-volt bg-volt/10' : 'border-transparent hover:bg-ink-800'}`}>
+              <button key={d.tag} disabled={busy} onClick={() => setPick(i)} className={`w-full flex items-center gap-2 rounded-lg px-2 py-1.5 max-sm:py-2.5 text-sm border ${pick === i ? 'border-volt bg-volt/10' : 'border-transparent hover:bg-ink-800'}`}>
                 <span className="h-3 w-1.5 rounded" style={{ background: d.color }} /><b className="w-9 text-left">{d.tag}</b><span className="text-xs text-ink-mute truncate">{teamName(d.team)}</span>
                 <span className="ml-auto text-volt font-extrabold tabular-nums">{odds.driver[i].toFixed(2)}x</span>
               </button>
             )) : TEAMS.map((t) => (
-              <button key={t.id} disabled={busy} onClick={() => setTeam(t.id)} className={`w-full flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm border ${team === t.id ? 'border-volt bg-volt/10' : 'border-transparent hover:bg-ink-800'}`}>
+              <button key={t.id} disabled={busy} onClick={() => setTeam(t.id)} className={`w-full flex items-center gap-2 rounded-lg px-2 py-1.5 max-sm:py-2.5 text-sm border ${team === t.id ? 'border-volt bg-volt/10' : 'border-transparent hover:bg-ink-800'}`}>
                 <span className="h-3 w-1.5 rounded" style={{ background: t.color }} /><b className="truncate">{t.name}</b>
                 <span className="ml-auto text-volt font-extrabold tabular-nums">{odds.team[t.id].toFixed(2)}x</span>
               </button>
@@ -143,12 +144,12 @@ export default function F1() {
           </div>
         </div>
         <BetControls value={bet} onChange={setBet} disabled={busy} />
-        {phase === 'done' ? <button onClick={reset} className="btn-volt py-4 text-lg">Новая гонка</button>
-          : <button onClick={start} disabled={busy} className="btn-volt py-4 text-lg">{busy ? 'Гонка идёт…' : `Старт · выплата ${fmt(Number(bet) * myOdds)}`}</button>}
-        <div className="flex items-center gap-2 text-xs"><span className="label">Скорость</span>{[1, 2, 4].map((v) => <button key={v} onClick={() => setSpeed(v)} className={`chip ${speed === v ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-400'}`}>x{v}</button>)}</div>
+        <Dock>{phase === 'done' ? <button onClick={reset} className="btn-volt py-4 text-lg">Новая гонка</button>
+          : <button onClick={start} disabled={busy} className="btn-volt py-4 text-lg">{busy ? 'Гонка идёт…' : `Старт · выплата ${fmt(Number(bet) * myOdds)}`}</button>}</Dock>
+        <div className="flex items-center gap-2 text-xs"><span className="label">Скорость</span>{[1, 2, 4].map((v) => <button key={v} onClick={() => setSpeed(v)} className={`chip max-sm:px-4 max-sm:py-2 ${speed === v ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-400'}`}>x{v}</button>)}</div>
       </>}>
       <div className="grid xl:grid-cols-[minmax(0,1fr)_230px] gap-3">
-        <div className="relative h-[380px] sm:h-[500px] rounded-xl bg-[radial-gradient(circle_at_50%_50%,#17331f,#0d1a10)] overflow-hidden">
+        <div className="relative stage-h sm:h-[500px] rounded-xl bg-[radial-gradient(circle_at_50%_50%,#17331f,#0d1a10)] overflow-hidden">
           <canvas ref={cv} className="absolute inset-0 w-full h-full" />
           <div className="absolute top-3 left-3 flex gap-2">
             <span className="chip bg-black/60 text-white">{TRACKS.find((t) => t.id === trackId).name}</span>
@@ -156,9 +157,9 @@ export default function F1() {
           </div>
           {phase === 'done' && <div className="absolute inset-x-0 bottom-4 grid place-items-center pop"><div className="card px-5 py-3 text-center border-volt"><div className="label">Победитель</div><div className="text-2xl font-extrabold" style={{ color: DRIVERS[leader.i].color }}>{DRIVERS[leader.i].tag} · {teamName(DRIVERS[leader.i].team)}</div></div></div>}
         </div>
-        <div className="bg-ink-950 border border-ink-line rounded-xl overflow-hidden">
+        <div className={`bg-ink-950 border border-ink-line rounded-xl overflow-hidden ${phase === 'idle' ? 'max-sm:hidden' : ''}`}>
           <div className="px-3 py-2 border-b border-ink-line text-xs font-bold text-ink-mute flex justify-between"><span>Позиции</span><span>Lap {Math.max(1, lap)}/{LAPS}</span></div>
-          <div className="max-h-[456px] overflow-y-auto">
+          <div className="max-h-[456px] max-sm:max-h-[180px] overflow-y-auto">
             {board.map((b, pos) => {
               const d = DRIVERS[b.i]
               const mine = kind === 'driver' ? pick === b.i : d.team === team

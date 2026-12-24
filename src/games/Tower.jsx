@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useState } from 'react'
 import { Castle, Skull, Gem } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -67,20 +68,20 @@ export default function Tower() {
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Этаж</div><div className="font-extrabold">{floor}/{FLOORS}</div></div>
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Множитель</div><div className="font-extrabold text-volt">{cur.toFixed(2)}x</div></div>
         </div>
-        {playing
+        <Dock>{playing
           ? <button onClick={cashout} disabled={!floor} className="btn-volt py-4 text-lg">Забрать {fmt(stake * cur)}</button>
-          : <button onClick={start} className="btn-volt py-4 text-lg">Играть</button>}
+          : <button onClick={start} className="btn-volt py-4 text-lg">Играть</button>}</Dock>
         <p className="text-xs text-ink-mute">Поднимайтесь снизу вверх: на каждом этаже выберите одну плитку. Ловушка обрушивает башню. Забрать можно после любого этажа.</p>
       </>}>
-      <div className="flex justify-center py-2">
-        <div className={`w-full max-w-[520px] flex flex-col-reverse gap-2 ${state === 'lost' ? 'shake' : ''}`}>
+      <div className="flex justify-center sm:py-2">
+        <div className={`w-full max-w-[520px] flex flex-col-reverse gap-2 max-sm:gap-1 ${state === 'lost' ? 'shake' : ''}`}>
           {Array.from({ length: FLOORS }).map((_, f) => {
             const active = playing && f === floor
             const cleared = f < floor
             const m = towerMult(mode, f + 1)
             return (
-              <div key={f} className={`flex items-center gap-2 rounded-xl p-1.5 transition ${active ? 'bg-volt/10 ring-1 ring-volt/60' : ''}`}>
-                <div className={`w-16 text-right text-xs font-extrabold tabular-nums shrink-0 ${cleared ? 'text-volt' : active ? 'text-white' : 'text-ink-mute'}`}>{m < 1000 ? m.toFixed(2) : Math.round(m).toLocaleString('en-US')}x</div>
+              <div key={f} className={`flex items-center gap-2 rounded-xl p-1.5 max-sm:p-1 transition ${active ? 'bg-volt/10 ring-1 ring-volt/60' : ''}`}>
+                <div className={`w-16 max-sm:w-14 text-right text-xs font-extrabold tabular-nums shrink-0 ${cleared ? 'text-volt' : active ? 'text-white' : 'text-ink-mute'}`}>{m < 1000 ? m.toFixed(2) : Math.round(m).toLocaleString('en-US')}x</div>
                 <div className="flex-1 grid gap-2" style={{ gridTemplateColumns: `repeat(${mode.tiles}, minmax(0,1fr))` }}>
                   {Array.from({ length: mode.tiles }).map((_, i) => {
                     const chosen = picks[f] === i
@@ -89,7 +90,7 @@ export default function Tower() {
                     const trap = tower?.[f]?.[i]
                     return (
                       <button key={i} onClick={() => pick(f, i)} disabled={!active}
-                        className={`h-11 sm:h-12 rounded-lg grid place-items-center border-b-4 transition
+                        className={`h-[clamp(32px,calc((100dvh-352px)/8-12px),44px)] sm:h-12 rounded-lg grid place-items-center border-b-4 transition
                           ${boom ? 'bg-loss/30 border-loss' : chosen ? 'bg-volt/20 border-volt' : active ? 'bg-ink-700 border-ink-800 hover:bg-[#2a2a31] hover:-translate-y-0.5' : 'bg-ink-800 border-ink-900'}
                           ${reveal && !chosen && !boom ? 'opacity-50' : ''} disabled:pointer-events-none`}>
                         {(chosen || boom || reveal) && (trap

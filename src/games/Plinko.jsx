@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Triangle } from 'lucide-react'
 import { accent } from '../lib/themes'
@@ -133,13 +134,13 @@ export default function Plinko() {
           <div className="grid grid-cols-3 gap-1.5">{[8, 12, 16].map((r) => (
             <button key={r} disabled={busy} onClick={() => setRows(r)} className={`btn py-2 text-sm ${rows === r ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{r}</button>))}</div>
         </div>
-        <button onClick={drop} className="btn-volt py-4 text-lg">Бросить шар</button>
+        <Dock><button onClick={drop} className="btn-volt py-4 text-lg">Бросить шар</button></Dock>
         <p className="text-xs text-ink-mute">Можно бросать несколько шаров подряд. Края дают до {table[0]}x.</p>
       </>}>
       <div className="flex gap-1.5 overflow-x-auto pb-2 min-h-[30px]">
         {last.map((l, i) => <span key={i} className="chip shrink-0 text-ink-950" style={{ background: slotColor(l.k, rows) }}>{l.m}x</span>)}
       </div>
-      <div className="relative h-[420px] sm:h-[520px]"><canvas ref={cv} className="absolute inset-0 w-full h-full" /></div>
+      <div className="relative stage-h sm:h-[520px]"><canvas ref={cv} className="absolute inset-0 w-full h-full" /></div>
     </GameLayout>
   )
 }

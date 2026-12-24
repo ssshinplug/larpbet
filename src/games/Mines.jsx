@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useState } from 'react'
 import { Bomb, Gem } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -59,19 +60,19 @@ export default function Mines() {
         <div>
           <div className="flex justify-between"><span className="label">Мины</span><span className="text-volt font-extrabold">{mines}</span></div>
           <input type="range" min="1" max="24" value={mines} disabled={playing} onChange={(e) => setMines(Number(e.target.value))} className="w-full accent-[rgb(var(--volt))] mt-2" />
-          <div className="grid grid-cols-5 gap-1.5 mt-2">{[1, 3, 5, 10, 24].map((m) => <button key={m} disabled={playing} onClick={() => setMines(m)} className={`btn py-1.5 text-xs ${mines === m ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{m}</button>)}</div>
+          <div className="grid grid-cols-5 gap-1.5 mt-2">{[1, 3, 5, 10, 24].map((m) => <button key={m} disabled={playing} onClick={() => setMines(m)} className={`btn py-1.5 max-sm:py-2.5 text-xs ${mines === m ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{m}</button>)}</div>
         </div>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Текущий</div><div className="font-extrabold text-volt">{cur.toFixed(2)}x</div></div>
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Следующий</div><div className="font-extrabold">{next.toFixed(2)}x</div></div>
         </div>
-        {playing ? (<>
+        <Dock>{playing ? (<>
           <button onClick={() => finish()} disabled={!open.length} className="btn-volt py-4 text-lg">Забрать {fmt(stake * cur)}</button>
           <button onClick={pickRandom} className="btn-ghost py-2.5">Случайная клетка</button>
-        </>) : <button onClick={start} className="btn-volt py-4 text-lg">Играть</button>}
+        </>) : <button onClick={start} className="btn-volt py-4 text-lg">Играть</button>}</Dock>
       </>}>
-      <div className="h-full grid place-items-center py-4">
-        <div className={`grid grid-cols-5 gap-2 sm:gap-3 w-full max-w-[480px] ${state === 'lost' ? 'shake' : ''}`}>
+      <div className="h-full grid place-items-center sm:py-4">
+        <div className={`grid grid-cols-5 gap-2 sm:gap-3 w-full stage-w sm:max-w-[480px] ${state === 'lost' ? 'shake' : ''}`}>
           {Array.from({ length: N }).map((_, i) => {
             const isOpen = open.includes(i)
             const show = isOpen || ended

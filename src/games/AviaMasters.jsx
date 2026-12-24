@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Plane } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -246,7 +247,7 @@ export default function AviaMasters() {
           <div className="label mb-1.5">Скорость полёта</div>
           <div className="grid grid-cols-3 gap-1.5">{SPEEDS.map((v) => <button key={v} onClick={() => setSpeed(v)} className={`btn py-2 text-sm ${speed === v ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{v}x</button>)}</div>
         </div>
-        <button onClick={launch} disabled={flying} className="btn-volt py-4 text-lg">{flying ? 'В полёте…' : 'Взлёт'}</button>
+        <Dock><button onClick={launch} disabled={flying} className="btn-volt py-4 text-lg">{flying ? 'В полёте…' : 'Взлёт'}</button></Dock>
         <div className="text-xs text-ink-mute space-y-1">
           <p>Самолётик летит сам. Бонусы <b className="text-win">+1 +2 +5 +10</b> и <b className="text-purple-400">×2 ×5</b> подкидывают его вверх и растят множитель, ракеты режут его пополам и роняют вниз.</p>
           <p>Сел на палубу авианосца — забираете ставку × множитель. Упал в океан — ставка сгорает.</p>
@@ -256,24 +257,24 @@ export default function AviaMasters() {
           <div className="flex flex-wrap gap-1.5">{hist.map((h, i) => <span key={i} className={`chip ${h.m ? 'bg-volt/15 text-volt' : 'bg-loss/15 text-loss'}`}>{h.m ? `${h.m.toFixed(2)}x` : `✕ ${h.mult.toFixed(2)}x`}</span>)}</div>
         </div>}
       </>}>
-      <div className="relative h-[440px] sm:h-[520px] -m-1 rounded-xl overflow-hidden">
+      <div className="relative stage-h sm:h-[520px] -m-1 rounded-xl overflow-hidden">
         <canvas ref={cv} className="absolute inset-0 w-full h-full" />
-        <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-2 pointer-events-none">
-          <div className="bg-black/55 backdrop-blur rounded-xl px-3 py-2">
-            <div className="text-[10px] font-bold text-white/60">МНОЖИТЕЛЬ</div>
-            <div key={hud.mult} className="pop text-2xl font-extrabold text-volt tabular-nums">{hud.mult.toFixed(2)}x</div>
+        <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-2 max-sm:gap-1.5 pointer-events-none">
+          <div className="bg-black/55 backdrop-blur rounded-xl px-3 py-2 max-sm:px-2 max-sm:py-1 max-sm:flex-1 max-sm:whitespace-nowrap">
+            <div className="text-[10px] max-sm:text-[9px] font-bold text-white/60">МНОЖИТЕЛЬ</div>
+            <div key={hud.mult} className="pop text-2xl max-sm:text-lg font-extrabold text-volt tabular-nums">{hud.mult.toFixed(2)}x</div>
           </div>
-          <div className="bg-black/55 backdrop-blur rounded-xl px-3 py-2">
-            <div className="text-[10px] font-bold text-white/60">БАЛАНС ПОЛЁТА</div>
-            <div className="text-lg font-extrabold tabular-nums">{fmt((g.current.stake || Number(bet) || 0) * hud.mult)}</div>
+          <div className="bg-black/55 backdrop-blur rounded-xl px-3 py-2 max-sm:px-2 max-sm:py-1 max-sm:flex-1 max-sm:whitespace-nowrap">
+            <div className="text-[10px] max-sm:text-[9px] font-bold text-white/60">БАЛАНС ПОЛЁТА</div>
+            <div className="text-lg max-sm:text-sm font-extrabold tabular-nums">{fmt((g.current.stake || Number(bet) || 0) * hud.mult)}</div>
           </div>
-          <div className="bg-black/55 backdrop-blur rounded-xl px-3 py-2">
-            <div className="text-[10px] font-bold text-white/60">ВЫСОТА</div>
-            <div className="text-lg font-extrabold tabular-nums">{Math.round(hud.alt * 2.5)} м</div>
+          <div className="bg-black/55 backdrop-blur rounded-xl px-3 py-2 max-sm:px-2 max-sm:py-1 max-sm:flex-1 max-sm:hidden">
+            <div className="text-[10px] max-sm:text-[9px] font-bold text-white/60">ВЫСОТА</div>
+            <div className="text-lg max-sm:text-sm font-extrabold tabular-nums">{Math.round(hud.alt * 2.5)} м</div>
           </div>
-          <div className="bg-black/55 backdrop-blur rounded-xl px-3 py-2">
-            <div className="text-[10px] font-bold text-white/60">ДО АВИАНОСЦА</div>
-            <div className="text-lg font-extrabold tabular-nums">{Math.round(hud.dist)} м</div>
+          <div className="bg-black/55 backdrop-blur rounded-xl px-3 py-2 max-sm:px-2 max-sm:py-1 max-sm:flex-1 max-sm:whitespace-nowrap">
+            <div className="text-[10px] max-sm:text-[9px] font-bold text-white/60">ДО АВИАНОСЦА</div>
+            <div className="text-lg max-sm:text-sm font-extrabold tabular-nums">{Math.round(hud.dist)} м</div>
           </div>
         </div>
         <div className="absolute bottom-3 left-3 right-3 h-1.5 rounded bg-black/40 overflow-hidden pointer-events-none"><div className="h-full bg-volt" style={{ width: `${prog * 100}%` }} /></div>

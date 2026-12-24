@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useMemo, useState } from 'react'
 import { FileStack, X } from 'lucide-react'
 import SkinCard from '../components/Skin'
@@ -55,22 +56,22 @@ export default function Contracts({ go }) {
   }
 
   return (
-    <div className="fade-up max-w-[1240px] mx-auto space-y-4">
+    <div className="fade-up max-w-[1240px] mx-auto space-y-4 max-sm:space-y-3">
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 rounded-xl bg-volt/10 text-volt grid place-items-center"><FileStack size={18} /></div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Контракты</h1>
+        <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight">Контракты</h1>
         <span className="chip bg-volt text-ink-950">CS</span>
       </div>
 
-      <div className="card p-4">
+      <div className="card p-4 max-sm:p-3">
         <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
           <div>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-2 max-sm:gap-1">
               {Array.from({ length: MAX }).map((_, i) => {
                 const s = items[i]
                 return s
                   ? <div key={s.uid} className="relative"><SkinCard skin={s} size="sm" onClick={() => toggle(s.uid)} /><X size={14} className="absolute top-1 right-1 text-ink-mute" /></div>
-                  : <div key={i} className={`h-[118px] rounded-xl border-2 border-dashed grid place-items-center text-xs font-bold ${i < MIN ? 'border-volt/40 text-volt/60' : 'border-ink-line text-ink-mute'}`}>{i + 1}</div>
+                  : <div key={i} className={`h-[118px] max-sm:h-[72px] rounded-xl border-2 border-dashed grid place-items-center text-xs font-bold ${i < MIN ? 'border-volt/40 text-volt/60' : 'border-ink-line text-ink-mute'}`}>{i + 1}</div>
               })}
             </div>
             {spin && <div className="mt-4"><CaseStrip items={spin.items} target={spin.target} spinKey={spin.key} duration={SPIN} /></div>}
@@ -85,8 +86,8 @@ export default function Contracts({ go }) {
               {total > 0 ? <div className="font-bold tabular-nums">{fmt(lo.price)} — {fmt(hi.price)}</div> : <div className="text-ink-mute">Положите скины в контракт</div>}
               <div className="text-xs text-ink-mute mt-1">От 0.25x до 8x стоимости. Чаще выпадает дешевле, иногда сильно дороже.</div>
             </div>
-            <button onClick={sign} disabled={busy || items.length < MIN} className="btn-volt w-full py-4 text-lg">{busy ? 'Обмен…' : 'Подписать контракт'}</button>
-            <button onClick={autoFill} disabled={busy || inv.length < MIN} className="btn-ghost w-full py-2 text-sm">Заполнить самыми дешёвыми</button>
+            <Dock><button onClick={sign} disabled={busy || items.length < MIN} className="btn-volt w-full py-4 text-lg">{busy ? 'Обмен…' : 'Подписать контракт'}</button></Dock>
+            <Dock><button onClick={autoFill} disabled={busy || inv.length < MIN} className="btn-ghost w-full py-2 text-sm">Заполнить самыми дешёвыми</button></Dock>
             {won && <div className="pop card border-volt p-3 flex gap-3 items-center">
               <div className="w-24 shrink-0"><SkinCard skin={won} size="sm" /></div>
               <div><div className="label">Получено</div><div className="font-extrabold text-sm">{won.name}</div><div className={`font-extrabold ${won.price >= won.from ? 'text-volt' : 'text-loss'}`}>{(won.price / won.from).toFixed(2)}x</div></div>
@@ -95,15 +96,15 @@ export default function Contracts({ go }) {
         </div>
       </div>
 
-      <div className="card p-4">
-        <div className="flex items-center justify-between mb-3">
+      <div className="card p-4 max-sm:p-3">
+        <div className="flex items-center justify-between flex-wrap gap-x-2 mb-3">
           <div className="font-extrabold">Мой инвентарь · {inv.length}</div>
           <div className="label">Выберите от {MIN} до {MAX} скинов</div>
         </div>
         {!inv.length ? (
           <div className="text-sm text-ink-mute py-6 text-center">Инвентарь пуст. Выбейте скины в <button onClick={() => go?.('case-battle')} className="text-volt font-bold underline">Case Battle</button>.</div>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-2 max-h-[460px] overflow-y-auto pr-1">
+          <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-2 sm:max-h-[460px] overflow-y-auto pr-1">
             {sorted.map((s) => <SkinCard key={s.uid} skin={s} size="sm" selected={picked.includes(s.uid)} dim={busy} onClick={() => toggle(s.uid)} />)}
           </div>
         )}

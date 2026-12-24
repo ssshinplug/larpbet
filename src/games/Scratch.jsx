@@ -1,3 +1,4 @@
+import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Ticket, Crown, Gem, Star, Bell, Cherry, Clover, Eraser } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
@@ -97,9 +98,9 @@ export default function Scratch() {
     <GameLayout title="Скретч-карты" icon={Ticket} badge="Originals"
       controls={<>
         <BetControls value={bet} onChange={setBet} disabled={active} label="Цена карты" />
-        {active
+        <Dock>{active
           ? <button onClick={revealAll} className="btn-ghost py-4 text-lg"><Eraser size={18} /> Стереть всё</button>
-          : <button onClick={buy} className="btn-volt py-4 text-lg">Купить карту</button>}
+          : <button onClick={buy} className="btn-volt py-4 text-lg">Купить карту</button>}</Dock>
         <div className="space-y-1.5">
           <div className="label">Выплаты за 3 одинаковых</div>
           {SYMS.filter((s) => s.mult).map(({ id, I, mult, c, p }) => (
@@ -111,12 +112,12 @@ export default function Scratch() {
           ))}
         </div>
       </>}>
-      <div className="flex flex-col items-center justify-center min-h-[440px] gap-4">
+      <div className="flex flex-col items-center justify-center stage-min sm:min-h-[440px] gap-4">
         {!card ? (
           <div className="text-center text-ink-mute"><Ticket size={64} className="mx-auto text-volt/40 mb-3" />Купите карту и сотрите защитный слой мышкой или пальцем</div>
         ) : (
-          <div className="relative rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-volt to-volt-deep shadow-volt w-full max-w-[420px]">
-            <div className="flex justify-between items-center mb-3 text-ink-950">
+          <div className="relative rounded-3xl p-3 sm:p-5 bg-gradient-to-br from-volt to-volt-deep shadow-volt w-full stage-w sm:max-w-[420px]">
+            <div className="flex justify-between items-center mb-3 max-sm:mb-2 text-ink-950">
               <span className="font-black tracking-widest">LARP·SCRATCH</span>
               <span className="font-extrabold tabular-nums">{fmt(stake)}</span>
             </div>
