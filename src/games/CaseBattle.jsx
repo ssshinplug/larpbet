@@ -4,9 +4,9 @@ import { Swords, Crown, Bot } from 'lucide-react'
 import CaseStrip from '../components/CaseStrip'
 import SkinCard from '../components/Skin'
 import Avatar from '../components/Avatar'
-import { useStore, useToast } from '../store'
+import { useStore, useToast, useRound } from '../store'
 import { CASES, rollCase, newUid, RARITY } from '../lib/skins'
-import { fmt, rand, round2 } from '../lib/format'
+import { fmt, rand, round2, plural, betError } from '../lib/format'
 
 export function CaseArt({ c, className = '' }) {
   const id = `cs-${c.id}`
@@ -44,6 +44,7 @@ const SPIN = 4800
 export default function CaseBattle() {
   const store = useStore()
   const toast = useToast()
+  const round = useRound()
   const [sel, setSel] = useState(CASES[0])
   const [bots, setBots] = useState(1)
   const [rounds, setRounds] = useState(1)
@@ -53,18 +54,15 @@ export default function CaseBattle() {
   const spinNo = useRef(0) // grows across battles: strips stay mounted and only spin when the key changes
   const lootRef = useRef(null)
   lootRef.current = loot
-  useEffect(() => () => {
-    timers.current.forEach(clearTimeout)
-    const l = lootRef.current
-    if (l?.items?.length && l.mine) store.addItems(l.items) // never lose pending loot
-  }, [])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const keepLoot = () => { const l = lootRef.current; if (l?.items?.length) store.addItems(l.items) } // unsorted drops go to the inventory
 
   const cost = round2(sel.price * rounds)
   const running = battle && !battle.done
 
   const start = () => {
-    if (!store.placeBet(cost)) return toast({ type: 'loss', title: 'Недостаточно средств' })
-    if (loot?.items?.length && loot.mine) store.addItems(loot.items)
+    if (!store.placeBet(cost)) return toast(betError(cost))
+    round.finish()
     setLoot(null)
     const players = [{ name: store.nick, avatar: store.avatar, me: true }, ...BOTS.slice(0, bots).map(([name, avatar]) => ({ name, avatar }))]
       .map((p) => ({ ...p, drops: [], lanes: [], target: 0 }))
@@ -86,12 +84,12 @@ export default function CaseBattle() {
     })
     const nb = { ...b, players, key: ++spinNo.current }
     setBattle(nb)
-    timers.current.push(setTimeout(() => {
-      finish({ ...nb, round: nb.rounds, players: nb.players.map((p) => ({ ...p, drops: p.lanes.map((l) => l.win) })) })
-    }, SPIN + (b.rounds - 1) * 180 + 250))
+    const end = { ...nb, round: nb.rounds, players: nb.players.map((p) => ({ ...p, drops: p.lanes.map((l) => l.win) })) }
+    round.open((left) => finish(end, left))
+    timers.current.push(setTimeout(() => round.finish(), SPIN + (b.rounds - 1) * 180 + 250))
   }
 
-  const finish = (b) => {
+  const finish = (b, left) => {
     const totals = b.players.map((p) => p.drops.reduce((a, d) => a + d.price, 0))
     const best = Math.max(...totals)
     const winners = totals.map((t, i) => (t === best ? i : -1)).filter((i) => i >= 0)
@@ -100,7 +98,7 @@ export default function CaseBattle() {
     const items = mine ? b.players.flatMap((p) => p.drops).map((d) => ({ ...d, uid: newUid() })) : []
     const value = round2(items.reduce((a, d) => a + d.price, 0))
     setBattle({ ...b, done: true, totals, winnerIdx })
-    setLoot({ items, mine })
+    if (left) { if (items.length) store.addItems(items) } else { setLoot({ items, mine }); round.open(keepLoot) }
     store.record({ game: 'Case Battle', bet: cost, mult: cost ? value / cost : 0, payout: value, currency: 'usd' })
     if (b.players.length === 1) toast({ type: value >= cost ? 'win' : 'info', title: `Дроп на ${fmt(value)}`, msg: b.case.name })
     else if (mine) toast({ type: 'win', title: `Победа! ${fmt(value)}`, msg: 'Все дропы ваши' })
@@ -114,7 +112,7 @@ export default function CaseBattle() {
     <div className="fade-up max-w-[1240px] mx-auto space-y-4 max-sm:space-y-3">
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 rounded-xl bg-volt/10 text-volt grid place-items-center"><Swords size={18} /></div>
-        <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight">Case Battle</h1>
+        <h1 className="font-display text-base sm:text-xl font-extrabold">Case Battle</h1>
         <span className="chip bg-volt text-ink-950">10 кейсов</span>
       </div>
 
@@ -140,7 +138,7 @@ export default function CaseBattle() {
             <div className="label mb-1.5">Кейсов на игрока</div>
             <div className="grid grid-cols-5 gap-1.5">{[1, 2, 3, 4, 5].map((n) => <button key={n} disabled={running} onClick={() => setRounds(n)} className={`btn py-2 text-sm ${rounds === n ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{n}</button>)}</div>
           </div>
-          <Dock><button onClick={start} disabled={running} className="btn-volt w-full py-4 text-lg">{running ? `Открываем ${battle.rounds > 1 ? battle.rounds + ' кейса' : 'кейс'}…` : bots ? `Начать баттл · ${fmt(cost)}` : `Открыть · ${fmt(cost)}`}</button></Dock>
+          <Dock><button onClick={start} disabled={running} className="btn-volt w-full py-4 text-lg">{running ? `Открываем ${battle.rounds > 1 ? battle.rounds + ' ' + plural(battle.rounds, 'кейс', 'кейса', 'кейсов') : 'кейс'}…` : bots ? `Начать баттл · ${fmt(cost)}` : `Открыть · ${fmt(cost)}`}</button></Dock>
           <p className="text-xs text-ink-mute">В баттле побеждает тот, у кого дроп дороже. Победитель забирает предметы всех игроков.</p>
           <div>
             <div className="label mb-1.5">Содержимое и шансы</div>

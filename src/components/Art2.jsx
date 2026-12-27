@@ -2,7 +2,7 @@
 const Y = '#FACC15'
 const Bg = ({ id, c = Y }) => (
   <>
-    <defs><radialGradient id={id} cx=".5" cy=".55" r=".6"><stop offset="0" stopColor={c} stopOpacity=".32" /><stop offset="1" stopColor={c} stopOpacity="0" /></radialGradient></defs>
+    <defs><radialGradient id={id} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor={c} stopOpacity=".32" /><stop offset="1" stopColor={c} stopOpacity="0" /></radialGradient></defs>
     <rect width="200" height="150" fill={`url(#${id})`} />
   </>
 )

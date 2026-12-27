@@ -3,7 +3,7 @@ const Y = '#FACC15'
 const defs = (id) => (
   <defs>
     <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FDE68A" /><stop offset="1" stopColor="#EAB308" /></linearGradient>
-    <radialGradient id={id + 'g'} cx=".5" cy=".55" r=".55"><stop offset="0" stopColor={Y} stopOpacity=".35" /><stop offset="1" stopColor={Y} stopOpacity="0" /></radialGradient>
+    <radialGradient id={id + 'g'} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor={Y} stopOpacity=".35" /><stop offset="1" stopColor={Y} stopOpacity="0" /></radialGradient>
   </defs>
 )
 export function CrashArt() {

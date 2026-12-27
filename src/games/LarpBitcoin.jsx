@@ -1,7 +1,7 @@
 import Dock from '../components/Dock'
 import { useEffect, useRef, useState } from 'react'
 import { Share2, X, Copy, Activity } from 'lucide-react'
-import { useStore, useToast } from '../store'
+import { useStore, useToast, useRound } from '../store'
 import Avatar from '../components/Avatar'
 import { makeMarket } from '../lib/market'
 import { rand, round2, fmt, toDisp, fromDisp, curSym } from '../lib/format'
@@ -23,6 +23,7 @@ function makeFeed() {
 export default function LarpBitcoin() {
   const store = useStore()
   const toast = useToast()
+  const round = useRound()
   const feed = useRef(null)
   if (!feed.current) feed.current = makeFeed()
   const [price, setPrice] = useState(feed.current.m)
@@ -97,10 +98,9 @@ export default function LarpBitcoin() {
       draw()
     }, TICK)
     const ro = new ResizeObserver(draw); ro.observe(cv.current)
-    return () => {
-      clearTimeout(t); clearInterval(id); ro.disconnect()
-      posRef.current.forEach((p) => closePos(p, feed.current.m, 'silent')) // leaving the terminal closes positions at market
-    }
+    // leaving the terminal or closing the tab closes positions at market
+    round.open(() => { const l = posRef.current; posRef.current = []; l.forEach((p) => closePos(p, feed.current.m, 'silent')) })
+    return () => { clearTimeout(t); clearInterval(id); ro.disconnect() }
   }, [])
 
   const open = () => {

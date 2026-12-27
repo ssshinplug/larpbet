@@ -4,8 +4,8 @@ import { Rocket } from 'lucide-react'
 import { accent } from '../lib/themes'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
 
 const GROWTH = 0.11 // m(t) = e^(GROWTH * t)
 const multAt = (t) => Math.exp(GROWTH * t)
@@ -16,6 +16,7 @@ const rollCrash = () => Math.min(1000, Math.max(1, Math.floor((99 / (100 * (1 - 
 export default function Crash() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [auto, setAuto] = useState(2)
@@ -30,7 +31,7 @@ export default function Crash() {
     const c = cv.current; if (!c) return
     const dpr = devicePixelRatio || 1
     const W = c.clientWidth, H = c.clientHeight
-    if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr }
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr) }
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H)
     const s = g.current
     const t = s.phase === 'idle' ? 0 : timeFor(s.m)
@@ -43,7 +44,6 @@ export default function Crash() {
     for (let i = 0; i <= 4; i++) { const m = 1 + ((mMax - 1) * i) / 4; const y = Yv(m); x.beginPath(); x.moveTo(pad.l, y); x.lineTo(W - pad.r, y); x.stroke(); x.fillText(m.toFixed(1) + 'x', 6, y + 4) }
     for (let i = 0; i <= 4; i++) { const tt = (tMax * i) / 4; x.fillText(tt.toFixed(0) + 's', X(tt) - 6, H - 8) }
     if (s.phase === 'idle') return
-    const crashed = s.phase === 'crashed' || (s.phase === 'cashed' && s.done)
     const col = s.phase === 'crashed' ? '#EF4444' : accent()
     x.beginPath(); x.moveTo(X(0), Yv(1))
     for (let i = 1; i <= 60; i++) { const tt = (t * i) / 60; x.lineTo(X(tt), Yv(multAt(tt))) }
@@ -60,7 +60,6 @@ export default function Crash() {
     if (s.phase === 'crashed') { x.fillStyle = '#EF4444'; for (let i = 0; i < 10; i++) { x.beginPath(); x.arc(Math.cos(i) * 10, Math.sin(i * 1.7) * 10, 4, 0, 7); x.fill() } }
     else { x.fillStyle = accent(); x.beginPath(); x.moveTo(0, -14); x.quadraticCurveTo(8, -4, 6, 8); x.lineTo(-6, 8); x.quadraticCurveTo(-8, -4, 0, -14); x.fill(); x.fillStyle = '#F97316'; x.beginPath(); x.moveTo(-4, 9); x.lineTo(0, 18 + Math.random() * 6); x.lineTo(4, 9); x.fill() }
     x.restore()
-    void crashed
   }
 
   useEffect(() => {
@@ -73,11 +72,11 @@ export default function Crash() {
     const s = g.current
     const t = (performance.now() - s.t0) / 1000
     const m = multAt(t)
-    if (!s.cashed && s.auto >= 1.01 && m >= s.auto) cashout(s.auto)
+    if (!s.cashed && s.auto >= 1.01 && s.auto <= s.crash && m >= s.auto) cashout(s.auto)
     if (m >= s.crash) {
       s.m = s.crash; s.phase = 'crashed'; setMult(s.crash); setPhase(s.cashed ? 'cashed' : 'crashed')
       setHist((h) => [s.crash, ...h].slice(0, 14))
-      if (!s.cashed) settle({ game: 'Crash', bet: s.stake, mult: 0 })
+      if (!s.cashed) { round.open(null); settle({ game: 'Crash', bet: s.stake, mult: 0 }) }
       draw(); return
     }
     s.m = m; setMult(m); draw()
@@ -86,8 +85,9 @@ export default function Crash() {
 
   const start = () => {
     const stake = Number(bet)
-    if (!placeBet(stake)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(stake)) return toast(betError(stake))
     Object.assign(g.current, { crash: rollCrash(), t0: performance.now(), cashed: null, phase: 'run', m: 1, stake, auto: Number(auto) || 0 })
+    round.open(() => { const s = g.current; settle({ game: 'Crash', bet: s.stake, mult: s.cashed || Math.floor(s.m * 100) / 100 }) })
     setCashedAt(null); setPhase('run'); setMult(1)
     g.current.raf = requestAnimationFrame(tick)
   }
@@ -98,7 +98,7 @@ export default function Crash() {
     const m = Math.min(at ?? s.m, s.crash)
     s.cashed = Math.floor(m * 100) / 100
     setCashedAt(s.cashed)
-    settle({ game: 'Crash', bet: s.stake, mult: s.cashed })
+    round.finish()
   }
 
   const running = phase === 'run'

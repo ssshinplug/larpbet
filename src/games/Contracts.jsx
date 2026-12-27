@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { FileStack, X } from 'lucide-react'
 import SkinCard from '../components/Skin'
 import CaseStrip from '../components/CaseStrip'
-import { useStore, useToast } from '../store'
+import { useStore, useToast, useRound } from '../store'
 import { SKINS, newUid } from '../lib/skins'
 import { fmt, rand, round2 } from '../lib/format'
 
@@ -17,6 +17,7 @@ const SPIN = 5200
 export default function Contracts({ go }) {
   const store = useStore()
   const toast = useToast()
+  const round = useRound()
   const [picked, setPicked] = useState([])
   const [spin, setSpin] = useState(null) // { items, target, key }
   const [busy, setBusy] = useState(false)
@@ -46,20 +47,20 @@ export default function Contracts({ go }) {
     store.removeItems(picked)
     setPicked([]); setBusy(true); setWon(null)
     setSpin({ items: reel, target: 34, key: Date.now() })
-    setTimeout(() => {
-      const it = { ...result, uid: newUid() }
+    const it = { ...result, uid: newUid() }
+    round.open(() => {
       store.addItems([it])
-      store.record({ game: 'Контракт', bet: total, mult: round2(result.price / total), payout: result.price })
-      setBusy(false); setWon({ ...it, from: total })
+      store.record({ game: 'Контракты', bet: total, mult: round2(result.price / total), payout: result.price })
       toast({ type: result.price > total ? 'win' : 'info', title: `${result.name}`, msg: `Контракт на ${fmt(total)} → ${fmt(result.price)}` })
-    }, SPIN + 150)
+    })
+    setTimeout(() => { round.finish(); setBusy(false); setWon({ ...it, from: total }) }, SPIN + 150)
   }
 
   return (
     <div className="fade-up max-w-[1240px] mx-auto space-y-4 max-sm:space-y-3">
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 rounded-xl bg-volt/10 text-volt grid place-items-center"><FileStack size={18} /></div>
-        <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight">Контракты</h1>
+        <h1 className="font-display text-base sm:text-xl font-extrabold">Контракты</h1>
         <span className="chip bg-volt text-ink-950">CS</span>
       </div>
 

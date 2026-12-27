@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Ticket, Crown, Gem, Star, Bell, Cherry, Clover, Eraser } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet, shuffle } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, shuffle, betError } from '../lib/format'
 
 // Three of a kind wins. Chances sum to 26.5%, RTP 95%.
 export const SYMS = [
@@ -31,6 +31,7 @@ function makeCard() {
 export default function Scratch() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [card, setCard] = useState(null)
@@ -64,7 +65,7 @@ export default function Scratch() {
   const finish = () => {
     if (settled.current || !card) return
     settled.current = true; setDone(true)
-    settle({ game: 'Скретч-карта', bet: stake, mult: card.win ? byId[card.win].mult : 0 })
+    round.finish()
   }
   const measure = () => {
     const c = cv.current; if (!c) return
@@ -87,8 +88,11 @@ export default function Scratch() {
 
   const buy = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
-    settled.current = false; setDone(false); setStake(s); setCard(makeCard())
+    if (!placeBet(s)) return toast(betError(s))
+    settled.current = false; setDone(false); setStake(s)
+    const next = makeCard()
+    round.open(() => settle({ game: 'Скретч-карты', bet: s, mult: next.win ? byId[next.win].mult : 0 }))
+    setCard(next)
   }
   const revealAll = () => { const c = cv.current; c.getContext('2d').clearRect(0, 0, c.width, c.height); finish() }
   const active = card && !done

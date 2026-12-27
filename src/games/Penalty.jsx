@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Goal } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { randInt, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { randInt, fmt, defaultBet, betError } from '../lib/format'
 
 const MAX_SHOTS = 10
 // Keeper covers 1 zone, a whole column (2 zones) or a whole row (3 zones): every zone is equally likely to be covered.
@@ -26,6 +26,7 @@ const zone = (i) => ({ x: ZX[i % 3], y: ZY[Math.floor(i / 3)] })
 export default function Penalty() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [lvl, setLvl] = useState(LEVELS[1])
@@ -43,8 +44,9 @@ export default function Penalty() {
 
   const start = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     setStake(s); setGoals(0); setShot(null); setLog([]); setState('play')
+    round.open(() => settle({ game: 'Пенальти', bet: s, mult: 1 }))
   }
   const kick = (aim) => {
     if (state !== 'play') return
@@ -52,16 +54,18 @@ export default function Penalty() {
     const goal = !dive.includes(aim)
     setShot({ aim, dive, goal, n: log.length })
     setState('shooting')
+    round.open(() => settle({ game: 'Пенальти', bet: stake, mult: goal ? penaltyMult(lvl, goals + 1) : 0 })) // the shot is already decided
     timer.current = setTimeout(() => {
       setLog((l) => [...l, goal])
-      if (!goal) { setState('lost'); settle({ game: 'Пенальти', bet: stake, mult: 0 }); return }
+      if (!goal) { setState('lost'); round.open(null); settle({ game: 'Пенальти', bet: stake, mult: 0 }); return }
       const g = goals + 1
       setGoals(g)
-      if (g >= MAX_SHOTS) { setState('won'); settle({ game: 'Пенальти', bet: stake, mult: penaltyMult(lvl, g) }) }
+      round.open(() => settle({ game: 'Пенальти', bet: stake, mult: penaltyMult(lvl, g) }))
+      if (g >= MAX_SHOTS) { setState('won'); round.finish() }
       else setState('play')
     }, 750)
   }
-  const cashout = () => { if (state !== 'play' || !goals) return; setState('won'); settle({ game: 'Пенальти', bet: stake, mult: cur }) }
+  const cashout = () => { if (state !== 'play' || !goals) return; setState('won'); round.finish() }
 
   // keeper position: centre of the zones he covers
   const flying = shot && state !== 'play' // ball & keeper reset to the spot between shots
@@ -71,13 +75,13 @@ export default function Penalty() {
   const ball = flying ? zone(shot.aim) : null
 
   return (
-    <GameLayout title="Пенальти" icon={Goal} badge="Penalty Shootout"
+    <GameLayout title="Пенальти" icon={Goal} badge="До 10 ударов"
       controls={<>
         <BetControls value={bet} onChange={setBet} disabled={inRound} />
         <div>
           <div className="label mb-1.5">Вратарь</div>
           <div className="grid grid-cols-3 gap-1.5">{LEVELS.map((l) => (
-            <button key={l.id} disabled={inRound} onClick={() => setLvl(l)} className={`btn py-2 text-sm flex-col gap-0 ${lvl.id === l.id ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>
+            <button key={l.id} disabled={inRound} onClick={() => { setLvl(l); setState('idle'); setGoals(0); setShot(null); setLog([]) }} className={`btn py-2 text-sm flex-col gap-0 ${lvl.id === l.id ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>
               {l.name}<span className="text-[10px] opacity-70 font-semibold">×{(0.99 * 6 / (6 - l.cover)).toFixed(2)} за гол</span>
             </button>
           ))}</div>
@@ -127,7 +131,7 @@ export default function Penalty() {
           </div>
           {/* ball */}
           <div className="absolute pointer-events-none" style={{
-            left: `${ball ? ball.x : 50}%`, top: `${ball ? ball.y : 175}%`,
+            left: `${ball ? ball.x : 50}%`, top: ball ? `${ball.y}%` : 'calc(100% + 72px)',
             transform: `translate(-50%,-50%) scale(${ball ? 0.75 : 1.2})`,
             transition: ball ? 'left .45s ease-out, top .45s ease-out, transform .45s ease-out' : 'none',
           }}>
@@ -135,7 +139,7 @@ export default function Penalty() {
           </div>
         </div>
         {/* penalty spot */}
-        <div className="relative mt-auto h-2 w-2 rounded-full bg-white/70" />
+        <div className="relative mt-[88px] mb-auto h-2 w-2 rounded-full bg-white/70" />
         {state === 'play' && shot?.goal && <div key={'g' + shot.n} className="pop absolute top-3 left-1/2 -translate-x-1/2 chip bg-volt text-ink-950 text-base">ГОЛ! {cur.toFixed(2)}x</div>}
         {state === 'lost' && <div className="pop absolute top-3 left-1/2 -translate-x-1/2 chip bg-loss text-white text-base">СЕЙВ! −{fmt(stake)}</div>}
         {state === 'idle' && <div className="absolute top-3 left-1/2 -translate-x-1/2 w-full text-center text-sm max-sm:text-xs text-white/70 font-bold">Сделайте ставку и выберите угол</div>}

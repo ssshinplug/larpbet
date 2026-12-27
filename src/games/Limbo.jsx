@@ -3,8 +3,8 @@ import { useRef, useState } from 'react'
 import { Target } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, clamp, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, clamp, fmt, defaultBet, betError } from '../lib/format'
 
 const EDGE = 0.99
 const MAX = 1_000_000
@@ -14,6 +14,7 @@ const rollLimbo = () => Math.min(MAX, Math.max(1, Math.floor((EDGE / (1 - rand()
 export default function Limbo() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [target, setTarget] = useState(2)
@@ -21,6 +22,7 @@ export default function Limbo() {
   const [win, setWin] = useState(null)
   const [busy, setBusy] = useState(false)
   const [hist, setHist] = useState([])
+  const [paid, setPaid] = useState(0) // profit of the last win: the stake may be edited afterwards
   const raf = useRef(0)
 
   const t = clamp(Number(target) || 1.01, 1.01, MAX)
@@ -28,10 +30,11 @@ export default function Limbo() {
 
   const go = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     const r = rollLimbo()
     const ok = r >= t
-    setBusy(true); setWin(null)
+    round.open(() => settle({ game: 'Limbo', bet: s, mult: ok ? t : 0 }))
+    setBusy(true); setWin(null); setPaid(s * t - s)
     const t0 = performance.now(), dur = 420
     const step = (now) => {
       const u = Math.min(1, (now - t0) / dur), e = 1 - (1 - u) ** 3
@@ -41,7 +44,7 @@ export default function Limbo() {
       else {
         setShown(r); setWin(ok); setBusy(false)
         setHist((h) => [{ r, ok }, ...h].slice(0, 16))
-        settle({ game: 'Limbo', bet: s, mult: ok ? t : 0 })
+        round.finish()
       }
     }
     raf.current = requestAnimationFrame(step)
@@ -79,7 +82,7 @@ export default function Limbo() {
             {shown.toFixed(2)}x
           </div>
           <div className="mt-4 text-ink-mute font-bold">Цель: <span className="text-white">{t.toFixed(2)}x</span></div>
-          {win === true && <div className="pop mt-4 chip bg-volt text-ink-950 text-base inline-block">+{fmt(Number(bet) * t - Number(bet))}</div>}
+          {win === true && <div className="pop mt-4 chip bg-volt text-ink-950 text-base inline-block">+{fmt(paid)}</div>}
         </div>
       </div>
     </GameLayout>

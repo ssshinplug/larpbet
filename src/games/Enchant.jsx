@@ -1,10 +1,10 @@
 import Dock from '../components/Dock'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { WandSparkles } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
 
 // Each table returns ~97%. `good` drives the purple glint.
 export const TABLES = {
@@ -76,30 +76,34 @@ function Table({ active }) {
 export default function Enchant() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [lvl, setLvl] = useState(30)
   const [busy, setBusy] = useState(false)
   const [res, setRes] = useState(null)
   const [rows, setRows] = useState(() => [glyphs(9), glyphs(9), glyphs(9)])
+  const [stake, setStake] = useState(0)
   const [hist, setHist] = useState([])
   const t = useRef(0)
   const iv = useRef(0)
+  useEffect(() => () => { clearInterval(iv.current); clearTimeout(t.current) }, [])
   const table = TABLES[lvl]
   const ev = table.reduce((a, r) => a + r.m * r.p, 0)
 
   const go = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     let r = rand(), out = table[0]
     for (const row of table) { if ((r -= row.p) < 0) { out = row; break } }
-    setBusy(true); setRes(null)
+    round.open(() => settle({ game: 'Стол зачарований', bet: s, mult: out.m }))
+    setBusy(true); setRes(null); setStake(s)
     clearInterval(iv.current); clearTimeout(t.current)
     iv.current = setInterval(() => setRows([glyphs(9), glyphs(9), glyphs(9)]), 90)
     t.current = setTimeout(() => {
       clearInterval(iv.current)
       setBusy(false); setRes(out); setHist((h) => [out, ...h].slice(0, 10))
-      settle({ game: 'Enchant', bet: s, mult: out.m })
+      round.finish()
     }, 1800)
   }
   const state = res ? (res.m === 0 ? 'bad' : res.good ? 'good' : 'ok') : null
@@ -152,7 +156,7 @@ export default function Enchant() {
           })}
         </div>
         {res && <div className={`pop text-xl font-extrabold text-center ${state === 'bad' ? 'text-loss' : state === 'good' ? 'text-purple-300' : 'text-zinc-200'}`}>
-          {res.name} · {res.m}x {res.m ? `· +${fmt(Number(bet) * res.m)}` : '· ставка сгорела'}
+          {res.name} · {res.m}x {res.m ? `· +${fmt(stake * res.m)}` : '· ставка сгорела'}
         </div>}
         {!!hist.length && <div className="flex flex-wrap justify-center gap-1">{hist.map((h, i) => <span key={i} className={`chip ${h.m === 0 ? 'bg-loss/15 text-loss' : h.good ? 'bg-purple-500/20 text-purple-300' : 'bg-ink-800 text-zinc-300'}`}>{h.m}x</span>)}</div>}
       </div>

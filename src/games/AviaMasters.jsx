@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Plane } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
-import { AV, createFlight, step, pickSeed } from '../lib/aviaSim'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
+import { AV, createFlight, step, pickSeed, simulate } from '../lib/aviaSim'
 
 const DT = 1 / 60
 const SPEEDS = [1, 2, 4]
@@ -24,6 +24,7 @@ function objStyle(type) {
 export default function AviaMasters() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [speed, setSpeed] = useState(1)
@@ -39,7 +40,7 @@ export default function AviaMasters() {
     const c = cv.current; if (!c) return
     const dpr = devicePixelRatio || 1
     const W = c.clientWidth, H = c.clientHeight
-    if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr) }
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr) }
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0)
     const st = g.current
     const s = st.s || createFlight(1)
@@ -191,7 +192,7 @@ export default function AviaMasters() {
     if (!landed) st.splash = Array.from({ length: 26 }, () => ({ x: s.x + (Math.random() - 0.5) * 30, y: 0, vx: (Math.random() - 0.5) * 120, vy: 60 + Math.random() * 120, r: 2 + Math.random() * 4, life: 1 }))
     setPhase(landed ? 'deck' : 'water')
     setHist((h) => [{ m: landed ? s.mult : 0, mult: s.mult }, ...h].slice(0, 12))
-    settle({ game: 'Avia Masters', bet: st.stake, mult: landed ? s.mult : 0 })
+    round.finish()
     // let the splash play out
     const t0 = performance.now()
     const tail = () => {
@@ -228,10 +229,12 @@ export default function AviaMasters() {
 
   const launch = () => {
     const stake = Number(bet)
-    if (!placeBet(stake)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(stake)) return toast(betError(stake))
     const st = g.current
     cancelAnimationFrame(st.raf)
-    Object.assign(st, { s: createFlight(pickSeed(rand)), acc: 0, last: performance.now(), trail: [], pops: [], splash: [], end: 0, stake, t: 0 })
+    const seed = pickSeed(rand)
+    round.open(() => settle({ game: 'Avia Masters', bet: stake, mult: simulate(seed).mult })) // the seed decides the whole flight
+    Object.assign(st, { s: createFlight(seed), acc: 0, last: performance.now(), trail: [], pops: [], splash: [], end: 0, stake, t: 0 })
     setPhase('fly'); setHud({ mult: 1, alt: st.s.y, dist: AV.L })
     st.raf = requestAnimationFrame(loop)
   }
