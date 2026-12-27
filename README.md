@@ -10,8 +10,8 @@ npm run build    # готовая сборка в dist/
 ```
 
 ## Структура
-- `src/config.js` — бренд, фон лендинга (`LANDING_BG`), стартовый профиль
-- `src/store.jsx` — профиль, балансы USD/SOL, история, тосты, `useSettle()` для игр
+- `src/config.js` — бренд, фото стартового экрана (`LANDING_BG` и вырезанная из него машина `LANDING_CAR`), стартовый профиль
+- `src/store.jsx` — профиль, балансы USD/SOL, история, тосты, `useRound()` для игр (ставка доигрывается, даже если игрок ушёл посреди раунда)
 - `src/components/` — Landing, Shell (сайдбар + хедер), Lobby, Profile, общие BetControls/GameLayout
 - `src/games/registry.jsx` — список игр. Флаг `soon: true` прячет раздел за экраном «скоро»;
   новые игры добавляются одной записью в GAMES
