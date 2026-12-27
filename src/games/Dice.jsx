@@ -3,12 +3,14 @@ import { useRef, useState } from 'react'
 import { Dices, ArrowUpDown } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, clamp, fmt, defaultBet } from '../lib/format'
+import NumField from '../components/NumField'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, clamp, fmt, defaultBet, betError } from '../lib/format'
 
 export default function Dice() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [target, setTarget] = useState(50)
@@ -23,11 +25,14 @@ export default function Dice() {
   const chance = over ? 100 - target : target
   const mult = 99 / chance
 
+  const setChance = (v) => { const c = clamp(v, 2, 98); setWin(null); setTarget(Math.round((over ? 100 - c : c) * 100) / 100) }
+
   const go = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     const r = Math.floor(rand() * 10001) / 100 // 0.00 – 100.00
     const ok = over ? r > target : r < target
+    round.open(() => settle({ game: 'Dice', bet: s, mult: ok ? mult : 0 }))
     setBusy(true); setWin(null)
     const t0 = performance.now(), from = shown ?? 50
     const step = (now) => {
@@ -37,7 +42,7 @@ export default function Dice() {
       else {
         setRoll(r); setShown(r); setWin(ok); setBusy(false)
         setHist((h) => [{ r, ok }, ...h].slice(0, 16))
-        settle({ game: 'Dice', bet: s, mult: ok ? mult : 0 })
+        round.finish()
       }
     }
     raf.current = requestAnimationFrame(step)
@@ -48,10 +53,8 @@ export default function Dice() {
       controls={<>
         <BetControls value={bet} onChange={setBet} disabled={busy} />
         <div className="grid grid-cols-2 gap-2">
-          <div><div className="label mb-1.5">Множитель</div><input type="number" step="0.01" min="1.0102" max="49.5" value={mult.toFixed(4)} disabled={busy}
-            onChange={(e) => { const m = Number(e.target.value); if (m > 1) { const c = clamp(99 / m, 2, 98); setTarget(Math.round((over ? 100 - c : c) * 100) / 100) } }} className="field font-bold" /></div>
-          <div><div className="label mb-1.5">Шанс, %</div><input type="number" step="0.01" min="2" max="98" value={chance.toFixed(2)} disabled={busy}
-            onChange={(e) => { const c = clamp(Number(e.target.value), 2, 98); setTarget(Math.round((over ? 100 - c : c) * 100) / 100) }} className="field font-bold" /></div>
+          <div><div className="label mb-1.5">Множитель</div><NumField aria-label="Множитель" step="0.01" min="1.0102" max="49.5" value={mult.toFixed(4)} disabled={busy} onValue={(m) => m > 1 && setChance(99 / m)} /></div>
+          <div><div className="label mb-1.5">Шанс, %</div><NumField aria-label="Шанс, %" step="0.01" min="2" max="98" value={chance.toFixed(2)} disabled={busy} onValue={(c) => c > 0 && setChance(c)} /></div>
         </div>
         <Dock><button onClick={go} disabled={busy} className="btn-volt py-4 text-lg">Бросить</button></Dock>
         <div className="text-xs text-ink-mute">Выигрыш: <span className="text-volt font-bold">{fmt(Number(bet) * mult)}</span> · преимущество казино 1%</div>
@@ -64,7 +67,7 @@ export default function Dice() {
           {(shown ?? 50).toFixed(2)}
         </div>
         <div className="relative pt-8">
-          {roll != null && (
+          {roll != null && !busy && win != null && (
             <div className="absolute top-0 -translate-x-1/2 transition-all duration-300" style={{ left: `${shown}%` }}>
               <div className={`pop chip ${win ? 'bg-volt text-ink-950' : 'bg-loss text-white'}`}>{roll.toFixed(2)}</div>
             </div>
@@ -73,14 +76,14 @@ export default function Dice() {
             <div className={over ? 'bg-loss/80' : 'bg-volt'} style={{ width: `${target}%` }} />
             <div className={over ? 'bg-volt' : 'bg-loss/80'} style={{ width: `${100 - target}%` }} />
           </div>
-          <input type="range" min="2" max="98" step="1" value={target} disabled={busy} onChange={(e) => setTarget(Number(e.target.value))}
+          <input type="range" min="2" max="98" step="1" value={target} disabled={busy} onChange={(e) => { setWin(null); setTarget(Number(e.target.value)) }}
             className="absolute inset-x-0 bottom-[-6px] w-full opacity-0 cursor-pointer h-8" aria-label="Порог" />
           <div className="absolute -translate-x-1/2 bottom-[-10px] h-8 w-8 rounded-lg bg-white border-4 border-ink-950 shadow-lg pointer-events-none" style={{ left: `${target}%` }} />
           <div className="flex justify-between text-xs text-ink-mute mt-7 font-bold">{[0, 25, 50, 75, 100].map((n) => <span key={n}>{n}</span>)}</div>
         </div>
         <div className="grid grid-cols-3 gap-2 mt-8 max-sm:mt-5">
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3 max-sm:p-2"><div className="label">{over ? 'Больше чем' : 'Меньше чем'}</div><div className="font-extrabold">{target.toFixed(2)}</div></div>
-          <button onClick={() => { setOver(!over); setTarget(100 - target) }} disabled={busy} className="btn-ghost"><ArrowUpDown size={16} /> {over ? 'Over' : 'Under'}</button>
+          <button onClick={() => { setWin(null); setOver(!over); setTarget(Math.round((100 - target) * 100) / 100) }} disabled={busy} className="btn-ghost"><ArrowUpDown size={16} /> {over ? 'Больше' : 'Меньше'}</button>
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3 max-sm:p-2"><div className="label">Выплата</div><div className="font-extrabold text-volt">{mult.toFixed(4)}x</div></div>
         </div>
       </div>

@@ -4,8 +4,8 @@ import { Gauge } from 'lucide-react'
 import { accent } from '../lib/themes'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
 
 // Top-5 F1 constructors (2025 standings); liveries are drawn in-house, no team logos.
 const CARS = [
@@ -76,6 +76,7 @@ function drawCar(x, cx, cy, car, scale, t = 0) {
 export default function DragRace() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [pick, setPick] = useState(0)
@@ -84,15 +85,18 @@ export default function DragRace() {
   const [order, setOrder] = useState(null)
   const [hist, setHist] = useState([])
   const cv = useRef(null)
-  const st = useRef({ race: null, t0: 0, raf: 0, lights: 0 })
+  const st = useRef({ race: null, t0: 0, raf: 0, lights: 0, timers: [] })
+  const pickRef = useRef(pick); pickRef.current = pick // draw() also runs from callbacks made on the first render
 
   const draw = (now = performance.now()) => {
     const c = cv.current; if (!c) return
     const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight
-    if (c.width !== Math.round(W * dpr)) { c.width = W * dpr; c.height = H * dpr }
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr) }
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0)
     x.fillStyle = '#101013'; x.fillRect(0, 0, W, H)
-    const top = 34, lh = (H - top - 10) / 5, sx = 70, fx = W - 50
+    const top = 34, lh = (H - top - 10) / 5
+    const scale = Math.max(0.7, Math.min(1.5, lh / 44, W / 480))
+    const sx = 34 + 66 * scale, fx = W - 50
     const s = st.current, t = s.race ? (now - s.t0) / 1000 : 0
     // speed lines
     x.strokeStyle = '#ffffff08'; x.lineWidth = 1
@@ -101,7 +105,7 @@ export default function DragRace() {
       const y = top + i * lh
       x.fillStyle = i % 2 ? '#16161a' : '#131317'; x.fillRect(0, y, W, lh)
       x.strokeStyle = '#ffffff22'; x.setLineDash([14, 12]); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); x.setLineDash([])
-      x.fillStyle = CARS[i].color; x.font = '800 12px Manrope'; x.fillText(String(i + 1), 12, y + lh / 2 + 4)
+      x.fillStyle = '#d4d4d8'; x.font = '800 12px Manrope'; x.fillText(String(i + 1), 12, y + lh / 2 + 4)
     }
     // start & finish
     x.fillStyle = '#ffffff55'; x.fillRect(sx, top, 2, H - top - 10)
@@ -113,43 +117,44 @@ export default function DragRace() {
       x.fillStyle = s.lights > i ? (s.lights === 4 ? '#22C55E' : '#EF4444') : '#2a2a30'
       x.beginPath(); x.arc(W / 2 - 24 + i * 24, 17, 7, 0, 7); x.fill()
     }
-    const scale = Math.max(0.7, Math.min(1.5, lh / 44))
     CARS.forEach((car, i) => {
       const p = s.race ? prog(s.race[i], t) : 0
       const cx = sx + 2 + p * (fx - sx - 2) - 33 * scale, cy = top + i * lh + lh / 2
       if (s.race && p > 0 && p < 1) { const gr = x.createLinearGradient(cx - 90 * scale, 0, cx - 30 * scale, 0); gr.addColorStop(0, car.color + '00'); gr.addColorStop(1, car.color + '66'); x.fillStyle = gr; x.fillRect(cx - 90 * scale, cy - 4, 60 * scale, 8) }
       drawCar(x, cx, cy, car, scale, t)
-      if (i === pick) { x.strokeStyle = accent(); x.lineWidth = 2; x.beginPath(); x.roundRect(cx - 36 * scale, cy - 17 * scale, 72 * scale, 34 * scale, 6); x.stroke() }
+      if (i === pickRef.current) { x.strokeStyle = accent(); x.lineWidth = 2; x.beginPath(); x.roundRect(cx - 36 * scale, cy - 17 * scale, 72 * scale, 34 * scale, 6); x.stroke() }
     })
   }
 
   useEffect(() => {
     const ro = new ResizeObserver(() => draw()); ro.observe(cv.current)
-    return () => { ro.disconnect(); cancelAnimationFrame(st.current.raf) }
+    return () => { ro.disconnect(); cancelAnimationFrame(st.current.raf); st.current.timers.forEach(clearTimeout) }
   }, [])
   useEffect(() => { draw() }, [pick])
 
-  const loop = (stake, pk, od) => {
+  const loop = () => {
     const s = st.current, t = (performance.now() - s.t0) / 1000
     draw()
     const maxT = Math.max(...s.race.map((c) => c.T))
-    if (t < maxT + 0.3) { s.raf = requestAnimationFrame(() => loop(stake, pk, od)); return }
+    if (t < maxT + 0.3) { s.raf = requestAnimationFrame(loop); return }
     const ord = s.race.map((c, i) => [c.T, i]).sort((a, b) => a[0] - b[0]).map((v) => v[1])
     setOrder(ord); setPhase('done'); setHist((h) => [ord[0], ...h].slice(0, 12))
-    settle({ game: 'Болиды', bet: stake, mult: ord[0] === pk ? od[pk].odds : 0 })
+    round.finish()
   }
 
   const start = () => {
     const stake = Number(bet)
-    if (!placeBet(stake)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(stake)) return toast(betError(stake))
     const s = st.current
     s.race = null; s.lights = 0; setOrder(null); setPhase('lights')
-    const od = odds
-    ;[0, 1, 2, 3].forEach((n) => setTimeout(() => { s.lights = n + 1; draw() }, 400 + n * 500))
-    setTimeout(() => {
-      s.race = makeRace(od); s.t0 = performance.now(); setPhase('race')
-      s.raf = requestAnimationFrame(() => loop(stake, pick, od))
-    }, 400 + 3 * 500)
+    const od = odds, race = makeRace(od)
+    const first = race.reduce((a, c, i) => (c.T < race[a].T ? i : a), 0)
+    round.open(() => settle({ game: 'Болиды', bet: stake, mult: first === pick ? od[pick].odds : 0 }))
+    s.timers = [0, 1, 2, 3].map((n) => setTimeout(() => { s.lights = n + 1; draw() }, 400 + n * 500))
+    s.timers.push(setTimeout(() => {
+      s.race = race; s.t0 = performance.now(); setPhase('race')
+      s.raf = requestAnimationFrame(loop)
+    }, 400 + 3 * 500))
   }
   const next = () => { setOdds(makeOdds()); setPhase('idle'); setOrder(null); st.current.race = null; st.current.lights = 0; draw() }
   const busy = phase === 'lights' || phase === 'race'
@@ -186,7 +191,7 @@ export default function DragRace() {
           {order.map((ci, pos) => (
             <div key={ci} className={`rounded-xl p-2 max-sm:px-0.5 text-center border ${pos === 0 ? 'border-volt bg-volt/10' : 'border-ink-line bg-ink-950'}`}>
               <div className="text-xs text-ink-mute">P{pos + 1}</div>
-              <div className="text-sm max-sm:text-[11px] font-extrabold truncate" style={{ color: CARS[ci].color }}>{CARS[ci].name}</div>
+              <div className="text-sm max-sm:text-[11px] font-extrabold truncate" style={{ color: `color-mix(in srgb, ${CARS[ci].color} 55%, white)` }}>{CARS[ci].name}</div>
             </div>
           ))}
         </div>

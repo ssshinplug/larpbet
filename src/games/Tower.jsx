@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Castle, Skull, Gem } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { fmt, defaultBet, shuffle, betError } from '../lib/format'
 
 const FLOORS = 8
 const MODES = [
@@ -15,7 +15,6 @@ const MODES = [
 ]
 export const towerMult = (m, floors) => (floors ? 0.99 * (m.tiles / m.safe) ** floors : 1)
 
-const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 const makeTower = (m) => Array.from({ length: FLOORS }, () => {
   const row = Array(m.tiles).fill(false) // true = trap
   shuffle([...row.keys()]).slice(0, m.tiles - m.safe).forEach((i) => (row[i] = true))
@@ -25,6 +24,7 @@ const makeTower = (m) => Array.from({ length: FLOORS }, () => {
 export default function Tower() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [mode, setMode] = useState(MODES[2])
@@ -41,16 +41,18 @@ export default function Tower() {
 
   const start = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     setTower(makeTower(mode)); setPicks([]); setFell(null); setStake(s); setState('play')
+    round.open(() => settle({ game: 'Tower', bet: s, mult: 1 }))
   }
   const pick = (f, i) => {
     if (!playing || f !== floor) return
-    if (tower[f][i]) { setFell({ floor: f, i }); setState('lost'); settle({ game: 'Tower', bet: stake, mult: 0 }); return }
+    if (tower[f][i]) { setFell({ floor: f, i }); setState('lost'); round.open(null); settle({ game: 'Tower', bet: stake, mult: 0 }); return }
     const p = [...picks, i]; setPicks(p)
-    if (p.length === FLOORS) { setState('won'); settle({ game: 'Tower', bet: stake, mult: towerMult(mode, FLOORS) }) }
+    round.open(() => settle({ game: 'Tower', bet: stake, mult: towerMult(mode, p.length) }))
+    if (p.length === FLOORS) { setState('won'); round.finish() }
   }
-  const cashout = () => { if (!floor) return; setState('won'); settle({ game: 'Tower', bet: stake, mult: cur }) }
+  const cashout = () => { if (!floor) return; setState('won'); round.finish() }
 
   return (
     <GameLayout title="Tower" icon={Castle} badge="Originals"
@@ -59,7 +61,7 @@ export default function Tower() {
         <div>
           <div className="label mb-1.5">Сложность</div>
           <div className="grid grid-cols-2 gap-1.5">{MODES.map((m) => (
-            <button key={m.id} disabled={playing} onClick={() => setMode(m)} className={`btn py-2 text-sm flex-col gap-0 ${mode.id === m.id ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>
+            <button key={m.id} disabled={playing} onClick={() => { setMode(m); setState('idle'); setTower(null); setPicks([]); setFell(null) }} className={`btn py-2 text-sm flex-col gap-0 ${mode.id === m.id ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>
               {m.name}<span className="text-[10px] opacity-70 font-semibold">{m.safe} из {m.tiles} безопасн.</span>
             </button>
           ))}</div>

@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Bomb, Gem } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
 
 const N = 25
 export const minesMult = (mines, picks) => {
@@ -16,6 +16,7 @@ export const minesMult = (mines, picks) => {
 export default function Mines() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [mines, setMines] = useState(3)
@@ -27,22 +28,25 @@ export default function Mines() {
 
   const start = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     const idx = [...Array(N).keys()]
     for (let i = N - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]] }
     const b = Array(N).fill(false); idx.slice(0, mines).forEach((i) => (b[i] = true))
     setBoard(b); setOpen([]); setState('play'); setStake(s); setBoom(null)
+    round.open(() => settle({ game: 'Mines', bet: s, mult: 1 })) // nothing opened yet: the stake comes back
   }
   const reveal = (i) => {
     if (state !== 'play' || open.includes(i)) return
-    if (board[i]) { setBoom(i); setOpen((o) => [...o, i]); setState('lost'); settle({ game: 'Mines', bet: stake, mult: 0 }); return }
+    if (board[i]) { setBoom(i); setOpen((o) => [...o, i]); setState('lost'); round.open(null); settle({ game: 'Mines', bet: stake, mult: 0 }); return }
     const o = [...open, i]; setOpen(o)
-    if (o.length === N - mines) finish(o.length)
+    round.open(() => settle({ game: 'Mines', bet: stake, mult: minesMult(mines, o.length) }))
+    if (o.length === N - mines) finish()
   }
-  const finish = (picks = open.length) => {
-    if (!picks) return
-    setState('won'); settle({ game: 'Mines', bet: stake, mult: minesMult(mines, picks) })
+  const finish = () => {
+    setState('won'); round.finish()
   }
+  // a finished board belongs to the old mine count
+  const changeMines = (m) => { setMines(m); setState('idle'); setBoard(null); setOpen([]) }
   const pickRandom = () => {
     const free = [...Array(N).keys()].filter((i) => !open.includes(i))
     reveal(free[Math.floor(rand() * free.length)])
@@ -59,8 +63,8 @@ export default function Mines() {
         <BetControls value={bet} onChange={setBet} disabled={playing} />
         <div>
           <div className="flex justify-between"><span className="label">Мины</span><span className="text-volt font-extrabold">{mines}</span></div>
-          <input type="range" min="1" max="24" value={mines} disabled={playing} onChange={(e) => setMines(Number(e.target.value))} className="w-full accent-[rgb(var(--volt))] mt-2" />
-          <div className="grid grid-cols-5 gap-1.5 mt-2">{[1, 3, 5, 10, 24].map((m) => <button key={m} disabled={playing} onClick={() => setMines(m)} className={`btn py-1.5 max-sm:py-2.5 text-xs ${mines === m ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{m}</button>)}</div>
+          <input type="range" min="1" max="24" value={mines} disabled={playing} onChange={(e) => changeMines(Number(e.target.value))} className="w-full accent-[rgb(var(--volt))] mt-2" />
+          <div className="grid grid-cols-5 gap-1.5 mt-2">{[1, 3, 5, 10, 24].map((m) => <button key={m} disabled={playing} onClick={() => changeMines(m)} className={`btn py-1.5 max-sm:py-2.5 text-xs ${mines === m ? 'bg-volt text-ink-950' : 'bg-ink-800 text-zinc-300'}`}>{m}</button>)}</div>
         </div>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="bg-ink-950 border border-ink-line rounded-xl p-3"><div className="label">Текущий</div><div className="font-extrabold text-volt">{cur.toFixed(2)}x</div></div>
@@ -88,7 +92,7 @@ export default function Mines() {
             )
           })}
         </div>
-        {state === 'won' && <div className="pop mt-5 card border-volt px-5 py-3 text-center"><div className="text-2xl font-extrabold text-volt">{cur.toFixed(2)}x</div><div className="text-sm text-ink-mute">+{fmt(stake * cur)}</div></div>}
+        {state === 'won' && <div className="pop absolute inset-0 m-auto h-fit w-fit card border-volt shadow-2xl px-7 py-4 text-center"><div className="text-2xl font-extrabold text-volt">{cur.toFixed(2)}x</div><div className="text-sm text-ink-mute">+{fmt(stake * cur)}</div></div>}
       </div>
     </GameLayout>
   )

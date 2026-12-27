@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Grid3x3, Shuffle, Trash2 } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet, shuffle } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, shuffle, plural, betError } from '../lib/format'
 
 const N = 40, DRAW = 10, MAX_PICK = 10
 const C = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 0; i < k; i++) r = (r * (n - i)) / (i + 1); return r }
@@ -22,6 +22,7 @@ export const kenoProb = (n, k) => (C(n, k) * C(N - n, DRAW - k)) / C(N, DRAW)
 export default function Keno() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [picks, setPicks] = useState([])
@@ -40,15 +41,16 @@ export default function Keno() {
   const play = () => {
     if (!picks.length) return toast({ type: 'info', title: 'Выберите от 1 до 10 чисел' })
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     const out = shuffle([...Array(N).keys()].map((i) => i + 1)).slice(0, DRAW)
+    const hits = out.filter((n) => picks.includes(n)).length
+    const mult = PAYTABLE[picks.length][hits] || 0
+    round.open(() => settle({ game: 'Keno', bet: s, mult }))
     setBusy(true); setDrawn([]); setLast(null)
     out.forEach((n, i) => timers.current.push(setTimeout(() => setDrawn((d) => [...d, n]), 140 * (i + 1))))
     timers.current.push(setTimeout(() => {
-      const hits = out.filter((n) => picks.includes(n)).length
-      const mult = PAYTABLE[picks.length][hits] || 0
-      setBusy(false); setLast({ hits, mult })
-      settle({ game: 'Keno', bet: s, mult })
+      setBusy(false); setLast({ hits, mult, stake: s })
+      round.finish()
     }, 140 * DRAW + 250))
   }
   const row = PAYTABLE[picks.length] || [0]
@@ -89,7 +91,7 @@ export default function Keno() {
             ))}
           </div>
         ) : <div className="text-center text-ink-mute text-sm py-3">Нажмите на числа, чтобы выбрать до 10 штук</div>}
-        {last && <div className="pop text-center mt-3 text-xl font-extrabold">{last.hits} совпадений · <span className={last.mult ? 'text-volt' : 'text-loss'}>{last.mult ? `${last.mult}x · +${fmt(Number(bet) * last.mult)}` : 'мимо'}</span></div>}
+        {last && <div className="pop text-center mt-3 text-xl font-extrabold">{last.hits} {plural(last.hits, 'совпадение', 'совпадения', 'совпадений')} · <span className={last.mult ? 'text-volt' : 'text-loss'}>{last.mult ? `${last.mult}x · +${fmt(last.stake * last.mult)}` : 'мимо'}</span></div>}
       </div>
     </GameLayout>
   )

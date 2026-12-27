@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Bomb } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { fmt, defaultBet, shuffle } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { fmt, defaultBet, shuffle, betError } from '../lib/format'
 
 const COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#facc15', '#f97316', '#a855f7', '#e4e4e7', '#06b6d4']
 const COUNTS = [4, 6, 8]
@@ -15,6 +15,7 @@ export const defuseMult = (n, b, k) => (k ? (0.97 * C(n, k)) / C(n - b, k) : 1)
 export default function Defuse() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [n, setN] = useState(6)
@@ -26,43 +27,38 @@ export default function Defuse() {
   const [left, setLeft] = useState(TIME)
   const [boomAt, setBoomAt] = useState(null)
   const iv = useRef(0)
-  const ref = useRef({})
-  ref.current = { cut, state, stake, n, b }
   useEffect(() => () => clearInterval(iv.current), [])
 
   const playing = state === 'play'
   const k = cut.length
   const cur = defuseMult(n, b, k)
 
-  const finish = (mult, st = 'done') => {
-    clearInterval(iv.current)
-    setState(st)
-    settle({ game: 'Defuse', bet: ref.current.stake, mult })
-  }
+  const finish = () => { clearInterval(iv.current); setState('done'); round.finish() }
   const start = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     const idx = shuffle([...Array(n).keys()]).slice(0, b)
     setLive(Array.from({ length: n }, (_, i) => idx.includes(i)))
     setCut([]); setBoomAt(null); setStake(s); setState('play'); setLeft(TIME)
+    round.open(() => settle({ game: 'Defuse', bet: s, mult: 1 }))
     clearInterval(iv.current)
     let l = TIME
     iv.current = setInterval(() => {
       l -= 1; setLeft(l)
       if (l <= 0) {
-        const r = ref.current
         toast({ type: 'info', title: 'Время вышло', msg: 'Сапёры забрали бомбу, выигрыш зафиксирован' })
-        finish(defuseMult(r.n, r.b, r.cut.length))
+        finish()
       }
     }, 1000)
   }
   const snip = (i) => {
     if (!playing || cut.includes(i)) return
-    if (live[i]) { setCut((c) => [...c, i]); setBoomAt(i); finish(0, 'boom'); return }
+    if (live[i]) { setCut((c) => [...c, i]); setBoomAt(i); clearInterval(iv.current); setState('boom'); round.open(null); settle({ game: 'Defuse', bet: stake, mult: 0 }); return }
     const next = [...cut, i]; setCut(next)
-    if (next.length === n - b) finish(defuseMult(n, b, next.length))
+    round.open(() => settle({ game: 'Defuse', bet: stake, mult: defuseMult(n, b, next.length) }))
+    if (next.length === n - b) finish()
   }
-  const cashout = () => { if (playing && k) finish(cur) }
+  const cashout = () => { if (playing && k) finish() }
 
   const ended = state === 'boom' || state === 'done'
   const H = 300, top = 70, gap = (H - top - 30) / Math.max(1, n - 1)
@@ -77,7 +73,7 @@ export default function Defuse() {
         </div>
         <div>
           <div className="label mb-1.5">Опасных проводов: {b}</div>
-          <input type="range" min="1" max={n - 1} value={b} disabled={playing} onChange={(e) => setB(Number(e.target.value))} className="w-full accent-[rgb(var(--volt))]" />
+          <input type="range" min="1" max={n - 1} value={b} disabled={playing} onChange={(e) => { setB(Number(e.target.value)); setState('idle'); setLive(null); setCut([]) }} className="w-full accent-[rgb(var(--volt))]" />
         </div>
         <Dock>{playing
           ? <button onClick={cashout} disabled={!k} className="btn-volt py-4 text-lg">Забрать {fmt(stake * cur)}</button>

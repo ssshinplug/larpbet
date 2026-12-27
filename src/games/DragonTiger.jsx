@@ -4,8 +4,8 @@ import { Flame } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import PlayingCard, { randomCard, RANKS } from '../components/PlayingCard'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
 
 // Ranks: A lowest, K highest. Suits don't matter. On a tie, Dragon/Tiger bets get half back.
 const ZONES = [
@@ -17,41 +17,43 @@ const ZONES = [
 export default function DragonTiger() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [zone, setZone] = useState('d')
   const [cards, setCards] = useState({ d: null, t: null })
   const [open, setOpen] = useState({ d: false, t: false })
-  const [res, setRes] = useState(null)
+  const [res, setRes] = useState(null) // { out, mult, stake }
   const [busy, setBusy] = useState(false)
   const [hist, setHist] = useState([])
   const tm = useRef([])
 
   const deal = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     tm.current.forEach(clearTimeout)
     const d = randomCard(rand), t = randomCard(rand)
     const out = d.rank > t.rank ? 'd' : t.rank > d.rank ? 't' : 'tie'
+    const z = ZONES.find((x) => x.id === zone)
+    const mult = out === zone ? z.pay : out === 'tie' ? 0.5 : 0
+    round.open(() => settle({ game: 'Dragon Tiger', bet: s, mult }))
     setBusy(true); setRes(null); setOpen({ d: false, t: false })
     setCards({ d, t })
     tm.current = [
       setTimeout(() => setOpen({ d: true, t: false }), 600),
       setTimeout(() => setOpen({ d: true, t: true }), 1300),
       setTimeout(() => {
-        const z = ZONES.find((x) => x.id === zone)
-        const mult = out === zone ? z.pay : out === 'tie' ? 0.5 : 0
-        setRes(out); setBusy(false); setHist((h) => [out, ...h].slice(0, 30))
-        settle({ game: 'Dragon Tiger', bet: s, mult })
+        setRes({ out, mult, stake: s }); setBusy(false); setHist((h) => [out, ...h].slice(0, 30))
+        round.finish()
       }, 1900),
     ]
   }
 
   const Side = ({ id, title, color }) => (
-    <div className={`flex-1 min-w-0 rounded-2xl border p-4 max-sm:px-1 max-sm:py-2 flex flex-col items-center gap-3 transition ${res === id ? 'border-volt win-glow' : res ? 'border-ink-line opacity-60' : 'border-ink-line'}`}
+    <div className={`flex-1 min-w-0 rounded-2xl border p-4 max-sm:px-1 max-sm:py-2 flex flex-col items-center gap-3 transition ${res?.out === id ? 'border-volt win-glow' : res ? 'border-ink-line opacity-60' : 'border-ink-line'}`}
       style={{ background: `radial-gradient(ellipse at 50% 0%, ${color}33, transparent 70%)` }}>
       <div className="text-2xl max-sm:text-lg font-black tracking-wider" style={{ color }}>{title}</div>
-      <PlayingCard card={cards[id]} hidden={!open[id]} size="lg" glow={res === id} />
+      <PlayingCard card={cards[id]} hidden={!open[id]} size="lg" glow={res?.out === id} />
       <div className="label h-4">{open[id] && cards[id] ? `Номинал ${RANKS[cards[id].rank - 1]}` : ''}</div>
     </div>
   )
@@ -83,9 +85,9 @@ export default function DragonTiger() {
         <Side id="t" title="ТИГР" color="#f59e0b" />
       </div>
       {res && <div className="pop text-center mt-4 max-sm:mt-2 text-2xl max-sm:text-base font-extrabold">
-        {res === 'tie' ? 'Ничья!' : res === 'd' ? 'Победил Дракон' : 'Победил Тигр'}
-        <span className={`ml-2 ${res === zone ? 'text-volt' : res === 'tie' ? 'text-zinc-300' : 'text-loss'}`}>
-          {res === zone ? `+${fmt(Number(bet) * ZONES.find((z) => z.id === zone).pay)}` : res === 'tie' ? `возврат ${fmt(Number(bet) / 2)}` : 'мимо'}
+        {res.out === 'tie' ? 'Ничья!' : res.out === 'd' ? 'Победил Дракон' : 'Победил Тигр'}
+        <span className={`ml-2 ${res.mult > 1 ? 'text-volt' : res.mult ? 'text-zinc-300' : 'text-loss'}`}>
+          {res.mult > 1 ? `+${fmt(res.stake * res.mult)}` : res.mult ? `возврат ${fmt(res.stake * res.mult)}` : 'мимо'}
         </span>
       </div>}
     </GameLayout>

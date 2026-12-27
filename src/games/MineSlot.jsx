@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pickaxe } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
 import { SYMBOLS, LINES, spinGrid, evaluate, randomSymbol, symbolName } from './slotLogic'
 import { sprites } from './sprites'
 
@@ -34,6 +34,7 @@ const LINE_COLORS = ['#FACC15', '#22C55E', '#38BDF8', '#F97316', '#E879F9', '#A3
 export default function MineSlot() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [grid, setGrid] = useState(() => spinGrid(rand))
@@ -47,8 +48,10 @@ export default function MineSlot() {
   const spin = () => {
     if (strips) return
     const stake = Number(bet)
-    if (!placeBet(stake)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(stake)) return toast(betError(stake))
     const next = spinGrid(rand)
+    const r = evaluate(next), mult = r.total / 10
+    round.open(() => settle({ game: 'Block Fortune', bet: stake, mult, silent: mult > 0 && mult < 1 }))
     setResult(null)
     setStrips(grid.map((col, i) => [...col, ...Array.from({ length: 14 + i * 4 }, () => randomSymbol(rand)), ...next[i]]))
     setMoving(false)
@@ -56,10 +59,8 @@ export default function MineSlot() {
     const dur = 900 + 4 * 260 + 80
     timers.current.push(setTimeout(() => {
       setGrid(next); setStrips(null); setMoving(false)
-      const r = evaluate(next)
-      const mult = r.total / 10
       setResult({ ...r, mult, stake })
-      settle({ game: 'Block Fortune', bet: stake, mult, silent: mult > 0 && mult < 1 })
+      round.finish()
     }, dur))
   }
 

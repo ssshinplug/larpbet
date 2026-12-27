@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { CircleDot, Trash2 } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { randInt, rand, round2, fmt, toDisp, fromDisp, dispLabel, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { randInt, rand, roundM, fmt, toDisp, fromDisp, dispLabel, defaultBet, betError } from '../lib/format'
 
 // 15 sectors: 0 green, 1–7 red, 8–14 black, interleaved
 const WHEEL = [0, 1, 8, 2, 9, 3, 10, 4, 11, 5, 12, 6, 13, 7, 14]
@@ -20,6 +20,7 @@ const TILE = 84, GAP = 6, STEP = TILE + GAP, REPS = 10
 export default function Roulette() {
   const { placeBet, credit } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [chip, setChip] = useState(defaultBet)
   const [bets, setBets] = useState({ red: 0, black: 0, green: 0 })
@@ -43,10 +44,12 @@ export default function Roulette() {
   const add = (c) => {
     const a = Number(chip)
     if (spinning) return
-    if (!placeBet(a)) return toast({ type: 'loss', title: 'Недостаточно средств' })
-    setBets((b) => ({ ...b, [c]: round2(b[c] + a) }))
+    if (!placeBet(a)) return toast(betError(a))
+    const next = { ...bets, [c]: roundM(bets[c] + a) }
+    round.open(() => credit(next.red + next.black + next.green)) // chips left on the table go back to the balance
+    setBets(next)
   }
-  const clear = () => { const t = bets.red + bets.black + bets.green; if (t) credit(t); setBets({ red: 0, black: 0, green: 0 }) }
+  const clear = () => { const t = bets.red + bets.black + bets.green; round.open(null); if (t) credit(t); setBets({ red: 0, black: 0, green: 0 }) }
 
   const spin = () => {
     const total = bets.red + bets.black + bets.green
@@ -54,13 +57,14 @@ export default function Roulette() {
     const n = WHEEL[randInt(0, 14)]
     const target = 7 * 15 + WHEEL.indexOf(n)
     const jitter = (rand() - 0.5) * (TILE * 0.8)
+    const payout = bets[colorOf(n)] * PAYOUT[colorOf(n)]
+    round.open(() => settle({ game: 'Рулетка', bet: total, mult: payout / total }))
+    pos.current = target // a resize during the spin must keep this landing place
     setSpinning(true); setLast(null); setAnim(true)
     setOffset(xFor(target, jitter))
     setTimeout(() => {
-      const c = colorOf(n)
-      const payout = bets[c] * PAYOUT[c]
       setHist((h) => [n, ...h].slice(0, 15)); setLast(n)
-      settle({ game: 'Рулетка', bet: total, mult: payout / total })
+      round.finish()
       setBets({ red: 0, black: 0, green: 0 })
       // snap back to an equivalent tile so the strip never runs out
       setTimeout(() => { setAnim(false); pos.current = 2 * 15 + WHEEL.indexOf(n); setOffset(xFor(pos.current, jitter)); setSpinning(false) }, 900)
@@ -88,7 +92,7 @@ export default function Roulette() {
         <div className="absolute top-[18px] left-0 flex gap-[6px] will-change-transform"
           style={{ transform: `translateX(${offset}px)`, transition: anim ? 'transform 5.5s cubic-bezier(.08,.6,.12,1)' : 'none' }}>
           {tiles.map((n, i) => (
-            <div key={i} className={`shrink-0 h-[84px] w-[84px] rounded-xl grid place-items-center text-2xl font-extrabold border border-white/10 ${STYLE[colorOf(n)].bg} ${last === n && !anim ? '' : ''}`}>
+            <div key={i} className={`shrink-0 h-[84px] w-[84px] rounded-xl grid place-items-center text-2xl font-extrabold border border-white/10 ${STYLE[colorOf(n)].bg}`}>
               {n === 0 ? <span className="text-3xl">◆</span> : n}
             </div>
           ))}

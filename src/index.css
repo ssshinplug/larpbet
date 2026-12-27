@@ -19,6 +19,8 @@ input[type=number] { -moz-appearance: textfield; }
   .dock .btn-volt { padding-block: .7rem; font-size: 1rem; }
 }
 
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid rgb(var(--volt)); outline-offset: 2px; }
+
 @layer components {
   .app-h { height: 100vh; height: 100dvh; }
   .stage-h { height: var(--stage); }
@@ -35,12 +37,11 @@ input[type=number] { -moz-appearance: textfield; }
   .chip { @apply px-2.5 py-1 rounded-lg text-xs font-bold; }
 }
 
-.wipe-enter { animation: wipe 1.1s cubic-bezier(.77,0,.18,1) forwards; }
-@keyframes wipe { 0% { clip-path: inset(0 100% 0 0); } 45% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } }
-.casino-enter { animation: casinoIn .9s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes casinoIn { from { opacity: 0; transform: scale(1.04); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-.landing-exit { animation: landingOut .7s cubic-bezier(.7,0,.3,1) forwards; }
-@keyframes landingOut { to { opacity: .0; transform: scale(.96); } }
+/* ---- entrance: the yellow curtain has shrunk into the logo, the casino rises from under it ---- */
+.casino-enter > * > header > *, .casino-enter aside nav, .casino-enter main { animation: rise .7s .18s cubic-bezier(.2,.8,.2,1) both; }
+.casino-enter main { animation-delay: .26s; }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
 .fade-up { animation: fadeUp .5s ease both; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .pop { animation: pop .35s cubic-bezier(.2,1.6,.4,1) both; }
@@ -50,6 +51,43 @@ input[type=number] { -moz-appearance: textfield; }
 @keyframes shake { 20%,60% { transform: translateX(-4px) } 40%,80% { transform: translateX(4px) } }
 .win-glow { box-shadow: 0 0 0 2px rgb(var(--volt)), 0 0 24px 2px rgb(var(--volt) / .6); }
 .pixelated { image-rendering: pixelated; }
-.ken-burns { animation: kb 24s ease-in-out infinite alternate; }
-@keyframes kb { from { transform: scale(1.02) } to { transform: scale(1.1) translate(-1%, -1%) } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+.toast { animation: toastIn .35s cubic-bezier(.2,1.3,.4,1) both, toastOut .3s calc(var(--ms) - .3s) ease-in forwards; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@keyframes toastOut { to { opacity: 0; transform: translateX(24px); } }
+.drawer { animation: drawerIn .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes drawerIn { from { transform: translateX(-100%); } }
+.fade-in { animation: fadeIn .28s ease both; }
+@keyframes fadeIn { from { opacity: 0; } }
+
+/* ---- start screen ---- */
+.landing { --go: 0; position: fixed; inset: 0; overflow: hidden; background: #05070b; color: #fff; }
+/* one box in the photo's proportions holds every layer, so they stay aligned on any screen */
+.scene { position: absolute; left: 50%; top: 50%; width: max(100vw, 176.9vh); width: max(100vw, 176.9dvh); aspect-ratio: 1500 / 848; transform: translate(-50%, -50%); }
+.scene > * { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 51.3% 66%; } /* the car's yellow nose */
+.scene-bg, .scene-word, .scene-car { will-change: transform; } /* without it the browser redraws the layers at 11x and drops the launch */
+.scene-bg { filter: brightness(.62) saturate(.9); animation: fadeIn 1.1s ease both; }
+.scene-word { display: grid; place-items: end center; height: 33% !important; font: 900 min(15.6vw, 27vh)/.72 Unbounded, Manrope, sans-serif; letter-spacing: -.045em; white-space: nowrap; }
+.scene-word > span { animation: wordUp 1.1s .25s cubic-bezier(.16,1,.3,1) both; }
+@keyframes wordUp { from { transform: translateY(70%); opacity: 0; } }
+.scene-red { background: radial-gradient(ellipse 60% 55% at 51% 12%, rgb(255 32 16 / .55), transparent 70%), radial-gradient(ellipse 30% 22% at 51% 96%, rgb(255 32 16 / .5), transparent 70%); mix-blend-mode: screen; opacity: 0; transition: opacity .12s linear; }
+.landing-ui { transition: opacity .3s, transform .4s cubic-bezier(.4,0,1,1); }
+.landing[data-step]:not([data-step="idle"]) .landing-ui { opacity: 0; transform: translateY(24px); pointer-events: none; }
+.landing[data-step="hold"] .scene-car { animation: rumble .09s linear infinite; }
+@keyframes rumble { 50% { transform: translate(1.5px, -1.5px); } }
+.landing[data-step="go"] .scene-bg { transform: scale(1.7); transition: transform .85s cubic-bezier(.6,0,.9,.5); }
+.landing[data-step="go"] .scene-word { transform: scale(2.1); opacity: 0; transition: transform .85s cubic-bezier(.6,0,.9,.5), opacity .5s .2s; }
+.landing[data-step="go"] .scene-car { animation: launch .85s cubic-bezier(.7,0,.95,.5) forwards; } /* not a transition: it would not start on top of the rumble animation */
+@keyframes launch { from { transform: none; } to { transform: scale(11); } }
+.landing[data-step="go"] .gantry { transform: translate(-50%, -130%) scale(1.5); transition: transform .55s cubic-bezier(.6,0,.9,.5); }
+.gantry { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: flex; gap: clamp(8px, 1.1vw, 16px); }
+.gantry-in { animation: gantryIn .8s .5s cubic-bezier(.2,1.1,.3,1) both; }
+@keyframes gantryIn { from { translate: 0 -120%; } }
+.lamp { width: clamp(20px, min(2.6vmax, 4vh), 36px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #4a1512, #1c0605 65%); box-shadow: inset 0 0 0 2px #000, inset 0 3px 5px rgb(255 255 255 / .12); }
+.lamp.on { background: radial-gradient(circle at 45% 38%, #ffd9cf, #ff4a2f 32%, #e10d00 72%); box-shadow: 0 0 22px 4px rgb(255 40 20 / .75), 0 0 70px 14px rgb(255 30 10 / .4); }
+@media (max-aspect-ratio: 4/5) {
+  .scene { width: 186vw; top: 45%; }
+  .scene-bg { -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 26%, #000 72%, transparent); }
+  .scene-word { height: 28% !important; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

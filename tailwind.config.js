@@ -10,7 +10,7 @@ export default {
         win: '#22C55E', loss: '#EF4444',
       },
       fontFamily: {
-        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        display: ['Unbounded', 'Manrope', 'system-ui', 'sans-serif'],
         sans: ['Manrope', 'system-ui', 'sans-serif'],
         pixel: ['"Pixelify Sans"', 'monospace'],
       },

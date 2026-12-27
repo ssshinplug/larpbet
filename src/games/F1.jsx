@@ -4,8 +4,8 @@ import { Flag } from 'lucide-react'
 import { accent } from '../lib/themes'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
 import { TRACKS, TEAMS, DRIVERS, LAPS, simulate, computeOdds, buildTrack } from '../lib/f1data'
 
 const teamName = (id) => TEAMS.find((t) => t.id === id).name
@@ -13,6 +13,7 @@ const teamName = (id) => TEAMS.find((t) => t.id === id).name
 export default function F1() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [trackId, setTrackId] = useState('monza')
   const [kind, setKind] = useState('driver') // driver | team
@@ -87,16 +88,8 @@ export default function F1() {
     const ds = draw()
     const sorted = sortBoard(ds)
     setBoard(sorted); setLap(Math.min(LAPS, Math.floor(sorted[0].d) + 1))
-    if (ds.every((d) => d.fin != null)) return finish(sorted)
+    if (ds.every((d) => d.fin != null)) { setPhase('done'); round.finish(); return }
     s.raf = requestAnimationFrame(loop)
-  }
-
-  const finish = (sorted) => {
-    const s = st.current, w = sorted[0].i
-    setPhase('done')
-    const b = s.race.bet
-    const won = b.kind === 'driver' ? b.pick === w : DRIVERS[w].team === b.team
-    settle({ game: 'F1 Grand Prix', bet: b.stake, mult: won ? b.odds : 0 })
   }
 
   useEffect(() => {
@@ -108,10 +101,14 @@ export default function F1() {
   const myOdds = kind === 'driver' ? odds.driver[pick] : odds.team[team]
   const start = () => {
     const stake = Number(bet)
-    if (!placeBet(stake)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(stake)) return toast(betError(stake))
     const { laps, delay } = simulate(rand)
     const s = st.current
     s.race = { laps, delay, total: laps.map((l, i) => delay[i] + l.reduce((a, b) => a + b, 0)), bet: { kind, pick, team, stake, odds: myOdds } }
+    round.open(() => {
+      const b = s.race.bet, w = s.race.total.indexOf(Math.min(...s.race.total))
+      settle({ game: 'F1 Grand Prix', bet: b.stake, mult: (b.kind === 'driver' ? b.pick === w : DRIVERS[w].team === b.team) ? b.odds : 0 })
+    })
     s.t = 0; s.last = performance.now(); s.phis = DRIVERS.map(() => rand() * 6.28)
     setPhase('race')
     s.raf = requestAnimationFrame(loop)
@@ -153,12 +150,12 @@ export default function F1() {
           <canvas ref={cv} className="absolute inset-0 w-full h-full" />
           <div className="absolute top-3 left-3 flex gap-2">
             <span className="chip bg-black/60 text-white">{TRACKS.find((t) => t.id === trackId).name}</span>
-            <span className="chip bg-volt text-ink-950">Lap {Math.max(1, lap)}/{LAPS}</span>
+            <span className="chip bg-volt text-ink-950">Круг {Math.max(1, lap)}/{LAPS}</span>
           </div>
           {phase === 'done' && <div className="absolute inset-x-0 bottom-4 grid place-items-center pop"><div className="card px-5 py-3 text-center border-volt"><div className="label">Победитель</div><div className="text-2xl font-extrabold" style={{ color: DRIVERS[leader.i].color }}>{DRIVERS[leader.i].tag} · {teamName(DRIVERS[leader.i].team)}</div></div></div>}
         </div>
         <div className={`bg-ink-950 border border-ink-line rounded-xl overflow-hidden ${phase === 'idle' ? 'max-sm:hidden' : ''}`}>
-          <div className="px-3 py-2 border-b border-ink-line text-xs font-bold text-ink-mute flex justify-between"><span>Позиции</span><span>Lap {Math.max(1, lap)}/{LAPS}</span></div>
+          <div className="px-3 py-2 border-b border-ink-line text-xs font-bold text-ink-mute flex justify-between"><span>Позиции</span><span>Круг {Math.max(1, lap)}/{LAPS}</span></div>
           <div className="max-h-[456px] max-sm:max-h-[180px] overflow-y-auto">
             {board.map((b, pos) => {
               const d = DRIVERS[b.i]

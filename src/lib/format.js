@@ -40,5 +40,11 @@ export const SOL_USD = 190
 /** Default stake per display currency: a round number in whatever currency the player sees. */
 export const DEFAULT_BET = { USD: 10, RUB: 1000, KZT: 5000 }
 export const defaultBet = () => fromDisp(DEFAULT_BET[display] ?? 10)
+/** Toast for a stake that placeBet() refused. */
+export const betError = (amount) => (Number(amount) > 0
+  ? { type: 'loss', title: 'Недостаточно средств', msg: 'Пополнить баланс можно в профиле' }
+  : { type: 'loss', title: 'Введите ставку больше нуля' })
+/** Russian plural: plural(5, 'кейс', 'кейса', 'кейсов') */
+export const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many }
 /** Fisher–Yates shuffle (in place) using the crypto RNG. */
 export const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }

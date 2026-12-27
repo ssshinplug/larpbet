@@ -2,9 +2,10 @@ import Dock from '../components/Dock'
 import { useMemo, useRef, useState } from 'react'
 import { Settings, Zap, Volume2, VolumeX, Search, ArrowDownWideNarrow, ArrowUpNarrowWide, Backpack, Package, X } from 'lucide-react'
 import SkinArt, { baseName } from '../components/SkinArt'
-import { useStore, useToast } from '../store'
+import { useStore, useToast, useRound } from '../store'
+import { burst } from '../lib/burst'
 import { SKINS, newUid, RARITY } from '../lib/skins'
-import { fmt, rand, round2, clamp, toDisp, fromDisp, curSym } from '../lib/format'
+import { fmt, rand, round2, clamp, toDisp, fromDisp, curSym, betError } from '../lib/format'
 
 const EDGE = 0.95, MAX = 0.8
 const SZ = 300, CX = SZ / 2, R = 118, C = 2 * Math.PI * R
@@ -101,6 +102,7 @@ function Stage({ skins, dir, title, sub, footer, onClear }) {
 export default function Upgrader() {
   const store = useStore()
   const toast = useToast()
+  const round = useRound()
   const [picked, setPicked] = useState([])
   const [cash, setCash] = useState(0)
   const [target, setTarget] = useState(null)
@@ -154,13 +156,14 @@ export default function Upgrader() {
     const input = liveInput, chance = liveChance
     if (!canGo || spinning.current) return
     const c = Number(cash) || 0
-    if (c > 0 && !store.placeBet(c)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (c > 0 && !store.placeBet(c)) return toast(betError(c))
     if (picked.length) store.removeItems(picked)
     spinning.current = true
     clearTimeout(thaw.current)
     setFrozen({ input, chance })
     const win = rand() < chance
-    const inside = zStart + 2 + rand() * Math.max(0, span - 4)
+    const gap = Math.min(2, span / 4) // keeps the arrow off the very edge, also in a zone of a few degrees
+    const inside = zStart + gap + rand() * (span - 2 * gap)
     const outside = zStart + span + 2 + rand() * Math.max(0, 360 - span - 4)
     const final = ((win ? inside : outside) % 360 + 360) % 360
     const base = rotRef.current - (rotRef.current % 360)
@@ -173,16 +176,20 @@ export default function Upgrader() {
       const n = Math.floor(delta / 15)
       for (let i = 1; i <= n; i++) beep(1400, D * (1 - Math.cbrt(1 - i / n)) * 0.98, 0.025, 0.025)
     }
+    round.open(() => {
+      if (win) store.addItems([{ ...target, uid: newUid() }])
+      store.record({ game: 'Upgrader', bet: input, mult: win ? target.price / input : 0, payout: win ? target.price : 0, currency: 'usd' })
+      toast(win ? { type: 'win', title: `Апгрейд удался! ${target.name}`, msg: `${fmt(target.price)} в инвентаре` } : { type: 'loss', title: 'Апгрейд не удался', msg: `−${fmt(input)}` })
+      if (win && target.price / input >= 5) burst(target.price / input)
+    })
     setBusy(true); setRes(null); setDur(D); setRot(target360)
     setTimeout(() => {
       spinning.current = false
       setBusy(false); setRes(win ? 'win' : 'lose')
       if (sound) win ? [660, 880, 1320].forEach((f, i) => beep(f, i * 0.09, 0.14, 0.05, 'triangle')) : beep(160, 0, 0.3, 0.06, 'sawtooth')
-      if (win) store.addItems([{ ...target, uid: newUid() }])
-      store.record({ game: 'Upgrader', bet: input, mult: win ? target.price / input : 0, payout: win ? target.price : 0, currency: 'usd' })
-      toast(win ? { type: 'win', title: `Апгрейд удался! ${target.name}`, msg: `${fmt(target.price)} в инвентаре` } : { type: 'loss', title: 'Апгрейд не удался', msg: `−${fmt(input)}` })
+      round.finish()
       setPicked([]); setCash(0)
-      thaw.current = setTimeout(() => setFrozen(null), 2350) // keep the result on the ring for a moment
+      thaw.current = setTimeout(() => { setFrozen(null); setRes(null) }, 2350) // keep the result on the ring for a moment
     }, D * 1000 + 150)
   }
 
@@ -204,7 +211,7 @@ export default function Upgrader() {
         </div>
         <div className="flex items-center gap-2.5">
           <svg viewBox="0 0 32 32" className="w-8 h-8"><path d="M4 18 L16 8 L28 18 L28 24 L16 14 L4 24 Z" style={{ fill: 'rgb(var(--volt))' }} /><path d="M4 10 L16 0 L28 10 L28 14 L16 5 L4 14 Z" style={{ fill: 'rgb(var(--volt) / .55)' }} /></svg>
-          <h1 className="text-2xl font-black tracking-wide">UPGRADER</h1>
+          <h1 className="font-display text-xl font-extrabold">Upgrader</h1>
         </div>
       </div>
 

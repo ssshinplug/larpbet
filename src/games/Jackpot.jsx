@@ -4,8 +4,8 @@ import { Trophy, Bot } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import Avatar from '../components/Avatar'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet, shuffle } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, shuffle, betError } from '../lib/format'
 
 const FEE = 0.05
 const ROUND = 8 // seconds of betting
@@ -16,6 +16,7 @@ const COLORS = ['#3b82f6', '#22c55e', '#a855f7', '#ef4444', '#06b6d4', '#f97316'
 export default function Jackpot() {
   const { placeBet, avatar, nick } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [players, setPlayers] = useState([]) // {id, name, amt, color, me}
@@ -32,9 +33,10 @@ export default function Jackpot() {
 
   const join = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     tm.current.forEach((t) => { clearTimeout(t); clearInterval(t) }); tm.current = []
     const me = { id: 'me', name: nick, amt: s, color: 'rgb(var(--volt))', me: true }
+    round.open(() => settle({ game: 'Джекпот', bet: s, mult: 1 })) // left before the draw: the stake comes back
     live.current = [me]; setPlayers([me]); setWinner(null); setPhase('open'); setLeft(ROUND)
     // bots join over the betting window with stakes around the player's
     const names = shuffle([...BOT_NAMES]).slice(0, 3 + Math.floor(rand() * 5))
@@ -57,13 +59,14 @@ export default function Jackpot() {
     let acc = 0, w = ps[ps.length - 1], at = 0
     for (const p of ps) { if (ticket < acc + p.amt) { w = p; at = ticket; break } acc += p.amt }
     const angle = (at / total) * 360 // position on the wheel, clockwise from the top
+    const mine = ps.find((p) => p.me)
+    round.open(() => settle({ game: 'Джекпот', bet: mine.amt, mult: w.me ? (total * (1 - FEE)) / mine.amt : 0 }))
     setPhase('spin')
     setRot((r) => r - (r % 360) + 360 * 6 + (360 - angle))
     tm.current.push(setTimeout(() => {
       setWinner(w); setPhase('done')
       setHist((h) => [{ name: w.name, me: !!w.me, pot: total, chance: w.amt / total }, ...h].slice(0, 8))
-      const mine = ps.find((p) => p.me)
-      settle({ game: 'Джекпот', bet: mine.amt, mult: w.me ? (total * (1 - FEE)) / mine.amt : 0 })
+      round.finish()
     }, SPIN + 100))
   }
 

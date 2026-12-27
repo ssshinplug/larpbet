@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Wind } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
 
 const GROWTH = 0.32 // m(t) = e^(GROWTH·t) while the button is held
 const rollPop = () => Math.min(100, Math.max(1, Math.floor((97 / (100 * (1 - rand()))) * 100) / 100))
@@ -12,6 +12,7 @@ const rollPop = () => Math.min(100, Math.max(1, Math.floor((97 / (100 * (1 - ran
 export default function Pump() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [m, setM] = useState(1)
@@ -22,8 +23,9 @@ export default function Pump() {
 
   const arm = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     Object.assign(g.current, { pop: rollPop(), t: 0, stake: s, holding: false, phase: 'armed' })
+    round.open(() => { const s = g.current; s.holding = false; settle({ game: 'Pump', bet: s.stake, mult: Math.max(1, Math.floor(Math.exp(GROWTH * s.t) * 100) / 100) }) })
     setM(1); setPhase('armed')
   }
   const tick = (now) => {
@@ -34,7 +36,7 @@ export default function Pump() {
     if (mm >= s.pop) {
       s.holding = false; s.phase = 'popped'; setM(s.pop); setPhase('popped')
       setHist((h) => [{ m: s.pop, win: false }, ...h].slice(0, 16))
-      settle({ game: 'Pump', bet: s.stake, mult: 0 }); return
+      round.open(null); settle({ game: 'Pump', bet: s.stake, mult: 0 }); return
     }
     setM(mm)
     s.raf = requestAnimationFrame(tick)
@@ -54,7 +56,7 @@ export default function Pump() {
     if (mm < 1.01) { s.phase = 'armed'; setPhase('armed'); return }
     s.phase = 'cashed'; setM(mm); setPhase('cashed')
     setHist((h) => [{ m: mm, win: true }, ...h].slice(0, 16))
-    settle({ game: 'Pump', bet: s.stake, mult: mm })
+    round.finish()
   }
 
   const size = Math.min(1, Math.log(m) / Math.log(30))

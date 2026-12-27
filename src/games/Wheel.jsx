@@ -3,8 +3,8 @@ import { useMemo, useRef, useState } from 'react'
 import { Disc3 } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { randInt, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { randInt, fmt, defaultBet, betError } from '../lib/format'
 
 const RISKS = [['low', 'Низкий'], ['mid', 'Средний'], ['high', 'Высокий']]
 const SIZES = [10, 20, 30, 50]
@@ -34,6 +34,7 @@ const colorOf = (v, max) => {
 export default function Wheel() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [risk, setRisk] = useState('mid')
@@ -41,6 +42,7 @@ export default function Wheel() {
   const [rot, setRot] = useState(0)
   const [busy, setBusy] = useState(false)
   const [hit, setHit] = useState(null)
+  const [stake, setStake] = useState(0)
   const [hist, setHist] = useState([])
   const timer = useRef(0)
 
@@ -51,19 +53,20 @@ export default function Wheel() {
 
   const spin = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     const i = randInt(0, n - 1)
     const jitter = (Math.random() - 0.5) * seg * 0.7
     // sector i is centred at angle i*seg; pointer is at the top (0°)
     const base = rot - (rot % 360)
     setRot(base + 360 * 6 + (360 - i * seg) + jitter)
-    setBusy(true); setHit(null)
+    const m = table[i]
+    round.open(() => settle({ game: 'Wheel', bet: s, mult: m }))
+    setBusy(true); setHit(null); setStake(s)
     clearTimeout(timer.current)
     timer.current = setTimeout(() => {
-      const m = table[i]
       setBusy(false); setHit(i)
       setHist((h) => [m, ...h].slice(0, 18))
-      settle({ game: 'Wheel', bet: s, mult: m })
+      round.finish()
     }, SPIN + 80)
   }
 
@@ -106,7 +109,7 @@ export default function Wheel() {
               <div key={hit} className={`text-5xl font-extrabold tabular-nums ${hit != null ? 'pop' : ''}`} style={{ color: hit != null ? (table[hit] ? (table[hit] === max && max >= 3 ? 'rgb(var(--volt))' : colorOf(table[hit], max)) : '#ef4444') : '#fff' }}>
                 {hit != null ? `${table[hit].toFixed(2)}x` : busy ? '…' : `${max}x`}
               </div>
-              <div className="label mt-1">{hit != null ? (table[hit] ? `+${fmt(Number(bet) * table[hit])}` : 'мимо') : 'макс. выигрыш'}</div>
+              <div className="label mt-1">{hit != null ? (table[hit] ? `+${fmt(stake * table[hit])}` : 'мимо') : 'макс. выигрыш'}</div>
             </div>
           </div>
         </div>

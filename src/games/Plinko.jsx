@@ -4,8 +4,8 @@ import { Triangle } from 'lucide-react'
 import { accent } from '../lib/themes'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, defaultBet, betError } from '../lib/format'
 
 const RTP = 0.98
 const EDGE = { low: { 8: 5.6, 12: 11, 16: 16 }, medium: { 8: 13, 12: 33, 16: 110 }, high: { 8: 29, 12: 170, 16: 1000 } }
@@ -37,6 +37,7 @@ const slotColor = (k, rows) => {
 export default function Plinko() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [rows, setRows] = useState(12)
@@ -44,6 +45,7 @@ export default function Plinko() {
   const [last, setLast] = useState([])
   const table = useMemo(() => plinkoTable(rows, risk), [rows, risk])
   const cv = useRef(null)
+  const falling = useRef(new Set()) // unpaid balls
   const st = useRef({ balls: [], hits: {}, raf: 0 })
   const geo = useRef(null)
   const cfg = useRef({ rows, table })
@@ -109,11 +111,14 @@ export default function Plinko() {
 
   const drop = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     const path = Array.from({ length: rows }, () => (rand() < 0.5 ? 0 : 1))
     const k = path.reduce((a, v) => a + v, 0), m = table[k]
+    const pay = () => { if (falling.current.delete(pay)) settle({ game: 'Plinko', bet: s, mult: m, silent: m < 2 && m >= 1 }) }
+    falling.current.add(pay)
+    round.open(() => falling.current.forEach((f) => f()))
     st.current.balls.push({ path, k, t0: performance.now(), step: 150, done: () => {
-      settle({ game: 'Plinko', bet: s, mult: m, silent: m < 2 && m >= 1 })
+      pay()
       setLast((l) => [{ m, k }, ...l].slice(0, 12))
     } })
     if (!st.current.raf) st.current.raf = requestAnimationFrame(loop)

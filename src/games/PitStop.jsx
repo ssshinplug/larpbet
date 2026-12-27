@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Timer, Wrench } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
 import { TEAMS } from '../lib/f1data'
 
 const PERIOD = 1100 // ms for the strip to sweep there and back
@@ -38,6 +38,7 @@ function Car({ color }) {
 export default function PitStop() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [team, setTeam] = useState(TEAMS[3])
@@ -54,8 +55,9 @@ export default function PitStop() {
 
   const start = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     setStake(s); live.current.stake = s
+    round.open(() => settle({ game: 'Пит-стоп F1', bet: s, mult: 1 }))
     setRes(null); setPos(0); setPhase('reset') // park the car off-screen left without animation
     requestAnimationFrame(() => requestAnimationFrame(() => setPhase('arrive')))
     timers.current.push(setTimeout(() => {
@@ -78,6 +80,7 @@ export default function PitStop() {
     if (live.current.phase !== 'aim') return
     live.current.phase = 'done'
     cancelAnimationFrame(raf.current)
+    round.open(null)
     const d = Math.abs(live.current.pos - 0.5)
     const inZone = d <= ZONE / 2
     const time = timeout ? 4.2 + rand() * 0.6
@@ -90,7 +93,7 @@ export default function PitStop() {
   }
 
   useEffect(() => {
-    const onKey = (e) => { if (e.code === 'Space' && live.current.phase === 'aim') { e.preventDefault(); stop() } }
+    const onKey = (e) => { if (e.code === 'Space' && live.current.phase === 'aim') { e.preventDefault(); document.activeElement?.blur(); stop() } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])

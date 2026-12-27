@@ -4,8 +4,8 @@ import { ArrowUpDown, ArrowUp, ArrowDown, SkipForward } from 'lucide-react'
 import GameLayout from '../components/GameLayout'
 import BetControls from '../components/BetControls'
 import PlayingCard, { randomCard, RANKS } from '../components/PlayingCard'
-import { useStore, useSettle, useToast } from '../store'
-import { rand, fmt, defaultBet } from '../lib/format'
+import { useStore, useSettle, useToast, useRound } from '../store'
+import { rand, fmt, defaultBet, betError } from '../lib/format'
 
 const EDGE = 0.99
 // "Higher" = same or higher (strictly higher on an Ace); "Lower" = same or lower (strictly lower on a King).
@@ -17,6 +17,7 @@ const loWin = (a, b) => (a === 13 ? b < a : b <= a)
 export default function HiLo() {
   const { placeBet } = useStore()
   const settle = useSettle()
+  const round = useRound()
   const toast = useToast()
   const [bet, setBet] = useState(defaultBet)
   const [card, setCard] = useState(() => randomCard(rand))
@@ -29,8 +30,9 @@ export default function HiLo() {
   const playing = state === 'play'
   const start = () => {
     const s = Number(bet)
-    if (!placeBet(s)) return toast({ type: 'loss', title: 'Недостаточно средств' })
+    if (!placeBet(s)) return toast(betError(s))
     setStake(s); setMult(1); setTrail([]); setState('play')
+    round.open(() => settle({ game: 'Hi-Lo', bet: s, mult: 1 }))
     setCard(randomCard(rand)); setFlip((f) => f + 1)
   }
   const guess = (dir) => {
@@ -40,11 +42,13 @@ export default function HiLo() {
     const p = dir === 'hi' ? hiP(card.rank) : loP(card.rank)
     setTrail((t) => [{ card, dir, ok }, ...t].slice(0, 12))
     setCard(next); setFlip((f) => f + 1)
-    if (!ok) { setState('lost'); settle({ game: 'Hi-Lo', bet: stake, mult: 0 }); return }
-    setMult((m) => Math.round(m * (EDGE / p) * 100) / 100)
+    if (!ok) { setState('lost'); round.open(null); settle({ game: 'Hi-Lo', bet: stake, mult: 0 }); return }
+    const m = Math.round(mult * (EDGE / p) * 100) / 100
+    round.open(() => settle({ game: 'Hi-Lo', bet: stake, mult: m }))
+    setMult(m)
   }
   const skip = () => { if (!playing) return; setTrail((t) => [{ card, dir: 'skip', ok: true }, ...t].slice(0, 12)); setCard(randomCard(rand)); setFlip((f) => f + 1) }
-  const cashout = () => { if (!playing || mult <= 1) return; setState('won'); settle({ game: 'Hi-Lo', bet: stake, mult }) }
+  const cashout = () => { if (!playing || mult <= 1) return; setState('won'); round.finish() }
 
   const r = card.rank
   const hm = EDGE / hiP(r), lm = EDGE / loP(r)
